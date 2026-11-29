@@ -441,7 +441,6 @@
       return `${onlinePart}|${typePart}|${effPart}`;
     }
 
-    // Parse Google OAuth payload if redirected back from /auth/google/callback
     (function loadGoogleFromUrl() {
       const params = new URLSearchParams(window.location.search);
       const rawAuth = params.get("google_auth");
@@ -609,7 +608,6 @@
       renderCurrentStep();
     }
 
-    // Login screen interactions
     document.getElementById("google-login-btn").addEventListener("click", () => {
       window.location.href = "/auth/google/start";
     });
@@ -636,6 +634,7 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            google_sub: googleUserData.sub,
             google_email: googleUserData.email,
             mobile_number: mobileVal
           })
@@ -713,7 +712,6 @@
       }
     });
 
-    // Form U3 state & steps
     const MAX_WORDS_PER_QUESTION = 200;
     let formData = {
       sweet_name: "",
