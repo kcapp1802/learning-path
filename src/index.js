@@ -1,32 +1,3 @@
-function generateOtpCodes(count = 15) {
-  const codes = new Set();
-  while (codes.size < count) {
-    const arr = new Uint32Array(1);
-    crypto.getRandomValues(arr);
-    const num = 100000 + (arr[0] % 900000);
-    codes.add(`LP-${num}`);
-  }
-  return Array.from(codes);
-}
-
-async function ensureOtpPool(env, minRemaining = 5, batchSize = 15) {
-  const row = await env.DB.prepare(
-    `SELECT COUNT(*) AS cnt FROM backup_otp_codes`
-  ).first();
-
-  const remaining = Number(row?.cnt || 0);
-  if (remaining >= minRemaining) return;
-
-  const freshCodes = generateOtpCodes(batchSize);
-  for (const code of freshCodes) {
-    await env.DB.prepare(
-      `INSERT OR IGNORE INTO backup_otp_codes (code) VALUES (?)`
-    )
-      .bind(code)
-      .run();
-  }
-}
-
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -94,98 +65,7 @@ export default {
       );
     }
 
-    // 3. Issue one-time backup OTP to Gmail, settle code immediately, and replenish early
-    if (url.pathname === "/api/send-mobile-otp" && request.method === "POST") {
-      try {
-        const { google_sub, google_email, mobile_number } = await request.json();
-        if (!google_email || !mobile_number) {
-          return Response.json(
-            { error: "Google email and mobile number are required" },
-            { status: 400 }
-          );
-        }
-
-        if (!env.RESEND_API_KEY || !env.SENDER_EMAIL) {
-          return Response.json(
-            {
-              error:
-                "Missing RESEND_API_KEY or SENDER_EMAIL in Cloudflare variables/secrets."
-            },
-            { status: 500 }
-          );
-        }
-
-        await ensureOtpPool(env, 5, 15);
-
-        const nextCodeRow = await env.DB.prepare(
-          `SELECT id, code FROM backup_otp_codes ORDER BY id ASC LIMIT 1`
-        ).first();
-
-        if (!nextCodeRow) {
-          return Response.json(
-            { error: "Could not allocate a backup OTP code" },
-            { status: 500 }
-          );
-        }
-
-        await env.DB.prepare(`DELETE FROM backup_otp_codes WHERE id = ?`)
-          .bind(nextCodeRow.id)
-          .run();
-
-        await ensureOtpPool(env, 5, 15);
-
-        if (google_sub) {
-          await env.DB.prepare(
-            `INSERT INTO user_logins (google_sub, google_email, mobile_number, mobile_verified)
-             VALUES (?, ?, ?, 0)
-             ON CONFLICT(google_sub) DO UPDATE SET
-               google_email = excluded.google_email,
-               mobile_number = excluded.mobile_number,
-               updated_at = CURRENT_TIMESTAMP`
-          )
-            .bind(String(google_sub), String(google_email), String(mobile_number))
-            .run();
-        }
-
-        const mailRes = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${env.RESEND_API_KEY}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            from: env.SENDER_EMAIL,
-            to: [google_email],
-            subject: "Learning Path — One-Time Mobile Verification OTP",
-            html: `<p>Your one-time OTP for mobile <strong>${mobile_number}</strong> is: <strong>${nextCodeRow.code}</strong></p><p>This backup code is single-use and has been removed from the active pool.</p>`
-          })
-        });
-
-        const mailBody = await mailRes.json().catch(() => ({}));
-        if (!mailRes.ok) {
-          return Response.json(
-            {
-              error:
-                mailBody.message ||
-                "Email delivery failed. Verify your domain in Resend to send to any Gmail address."
-            },
-            { status: 502 }
-          );
-        }
-
-        return Response.json({
-          success: true,
-          message: `One-time OTP sent to ${google_email}. Check inbox or Spam.`
-        });
-      } catch (err) {
-        return Response.json(
-          { error: "OTP dispatch error", details: err.message },
-          { status: 500 }
-        );
-      }
-    }
-
-    // 4. Smart login check after Google + Mobile OTP
+    // 3. Smart login check (only Google login required)
     if (url.pathname === "/api/login-check" && request.method === "POST") {
       try {
         const body = await request.json();
@@ -200,14 +80,13 @@ export default {
         const optionalEmail = body.optional_email ? String(body.optional_email).trim() : null;
         const facebookHandle = body.facebook_handle ? String(body.facebook_handle).trim() : null;
         const whatsappNumber = body.whatsapp_number ? String(body.whatsapp_number).trim() : null;
-        const mobileNumber = String(body.mobile_number || "").trim();
-        const otpCode = String(body.otp_code || "").trim();
+        const mobileNumber = body.mobile_number ? String(body.mobile_number).trim() : null;
         const deviceId = String(body.device_id || "").trim();
         const networkInfo = String(body.network_info || "unknown-network").trim();
 
-        if (!googleSub || !googleEmail || !mobileNumber || !otpCode) {
+        if (!googleSub || !googleEmail) {
           return Response.json(
-            { error: "Google login, mobile number, and Gmail OTP are all required" },
+            { error: "Google login is required" },
             { status: 400 }
           );
         }
@@ -220,7 +99,7 @@ export default {
 
         if (exactSameIpAndGoogle && Number(exactSameIpAndGoogle.form_completed) === 1) {
           await env.DB.prepare(
-            `UPDATE user_logins SET optional_email = ?, facebook_handle = ?, whatsapp_number = ?, mobile_number = ?, mobile_verified = 1, device_id = ?, network_info = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`
+            `UPDATE user_logins SET optional_email = ?, facebook_handle = ?, whatsapp_number = ?, mobile_number = ?, device_id = ?, network_info = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`
           )
             .bind(
               optionalEmail,
@@ -249,8 +128,8 @@ export default {
         await env.DB.prepare(
           `INSERT INTO user_logins (
             google_sub, google_email, google_name, optional_email, facebook_handle, whatsapp_number,
-            mobile_number, mobile_verified, device_id, ip_address, network_info, form_completed
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 0)
+            mobile_number, device_id, ip_address, network_info, form_completed
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
           ON CONFLICT(google_sub) DO UPDATE SET
             google_email = excluded.google_email,
             google_name = excluded.google_name,
@@ -258,7 +137,6 @@ export default {
             facebook_handle = excluded.facebook_handle,
             whatsapp_number = excluded.whatsapp_number,
             mobile_number = excluded.mobile_number,
-            mobile_verified = 1,
             device_id = excluded.device_id,
             ip_address = excluded.ip_address,
             network_info = excluded.network_info,
@@ -289,7 +167,7 @@ export default {
         return Response.json({
           skipForm: false,
           mode: "first_time_new_user",
-          message: "First-time login verified. Please fill out Form U3 before entering Step 4."
+          message: "Google login verified. Please fill out Form U3 before entering Step 4."
         });
       } catch (err) {
         return Response.json(
@@ -299,7 +177,7 @@ export default {
       }
     }
 
-    // 5. Form U3 submission with anti-fraud check
+    // 4. Form U3 submission with anti-fraud check
     if (url.pathname === "/api/form-u3" && request.method === "POST") {
       try {
         const data = await request.json();
