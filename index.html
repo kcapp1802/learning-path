@@ -119,7 +119,6 @@
 
     .recheck-btn:hover { background: rgba(255, 255, 255, 0.16); }
 
-    /* Magical Question Stage */
     .progress-bar-wrap {
       width: 100%;
       height: 6px;
@@ -267,7 +266,6 @@
       margin-top: 8px;
     }
 
-    /* Final Profile Card */
     .form-title {
       font-size: 1.35rem;
       font-weight: 700;
@@ -318,13 +316,11 @@
 
   <h1 id="welcome-text" aria-label="Hello, welcome to Learning Path"></h1>
 
-  <!-- Step 2: Real Connection Status -->
   <div id="status-box" aria-live="polite">
     <div id="checking-msg"></div>
     <div id="result-area"></div>
   </div>
 
-  <!-- Step 3: Magical One-Question-at-a-Time Form U3 -->
   <section id="wizard-card" style="display:none;" aria-label="Form U3">
     <div class="progress-bar-wrap">
       <div id="progress-fill" class="progress-bar-fill"></div>
@@ -336,7 +332,6 @@
     <div id="question-stage"></div>
   </section>
 
-  <!-- Final Saved Profile (Appears ONLY after every question is completed) -->
   <section id="profile-preview" style="display:none;" aria-label="Saved Student Profile">
     <div id="birthday-greeting"></div>
     <h2 class="form-title">Saved Student Profile</h2>
@@ -348,7 +343,6 @@
   </section>
 
   <script>
-    // --- Step 1: Slow Letter-Dropping Welcome Animation ---
     const message = "Hello, welcome to Learning Path";
     const container = document.getElementById("welcome-text");
     const statusBox = document.getElementById("status-box");
@@ -387,7 +381,6 @@
       }
     });
 
-    // --- Step 2: Real Connection & Speed Check ---
     function detectNetworkSource() {
       const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
       if (!navigator.onLine) return "Offline (No Internet)";
@@ -466,7 +459,6 @@
       }
     }
 
-    // --- Step 3: Magical One-by-One Form U3 Wizard ---
     const MAX_WORDS_PER_QUESTION = 200;
     let formData = {
       sweet_name: "",
@@ -619,7 +611,6 @@
           hitLimit: true
         };
       }
-      // Auto-trigger when 200th word is finished with trailing whitespace or exact 200 words typed
       const finished200 = tokens.length === MAX_WORDS_PER_QUESTION && /\s$/.test(rawText);
       return {
         text: rawText,
@@ -795,7 +786,6 @@
         return;
       }
 
-      // Text or Textarea (with 200-word auto-advance + Next button)
       const isTextarea = step.type === "textarea";
       const inputHtml = isTextarea
         ? `<textarea id="step-input" placeholder="${escapeHtml(step.placeholder)}">${escapeHtml(existingVal)}</textarea>`
@@ -962,7 +952,6 @@
       requestAnimationFrame(() => wizardCard.classList.add("visible"));
     });
 
-    // Check if student already completed the form previously
     const savedLocal = localStorage.getItem("learning_path_form_u3");
     if (savedLocal) {
       try {
@@ -972,7 +961,6 @@
       } catch (_) {}
     }
 
-    // Start Step 2 + reveal Step 3 wizard right after letters finish dropping
     const totalAnimationMs = ((Math.max(letterIndex - 1, 0) * stepDelay) + animDuration) * 1000;
     setTimeout(() => {
       runRealConnectionCheck();
