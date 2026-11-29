@@ -19,7 +19,7 @@
       background: linear-gradient(135deg, #0f172a, #1e293b);
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       color: #ffffff;
-      padding: 32px 18px 64px;
+      padding: 32px 18px 96px;
       gap: 24px;
     }
 
@@ -55,7 +55,7 @@
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 18px;
       padding: 24px;
-      max-width: 580px;
+      max-width: 680px;
       width: 100%;
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
     }
@@ -101,10 +101,11 @@
     }
 
     .recheck-btn,
-    .next-btn {
-      padding: 11px 22px;
+    .next-btn,
+    .secondary-btn {
+      padding: 10px 18px;
       border-radius: 10px;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 600;
       cursor: pointer;
       border: none;
@@ -119,6 +120,14 @@
     }
 
     .recheck-btn:hover { background: rgba(255, 255, 255, 0.16); }
+
+    .secondary-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .secondary-btn:hover { background: rgba(255, 255, 255, 0.18); }
 
     .form-title {
       font-size: 1.35rem;
@@ -221,10 +230,207 @@
       margin-bottom: 8px;
     }
 
+    /* Step 7 Dashboard Top Bar */
+    .dash-top-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      margin-bottom: 18px;
+    }
+
+    .dash-left-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .profile-btn {
+      padding: 9px 16px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #ffffff;
+      font-size: 0.9rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+    }
+
+    .hamburger-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      font-size: 1.25rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .hamburger-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .dash-right-google {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 5px;
+    }
+
+    .google-round-letter {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      color: #ffffff;
+      font-size: 1.35rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      text-transform: uppercase;
+    }
+
+    .signed-in-small {
+      font-size: 0.75rem;
+      color: #cbd5e1;
+      max-width: 175px;
+      word-break: break-word;
+      line-height: 1.25;
+    }
+
+    .hamburger-drawer {
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      font-size: 0.88rem;
+      color: #e2e8f0;
+    }
+
+    .dash-panel {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .dash-panel h3 {
+      font-size: 1rem;
+      color: #38bdf8;
+      margin-bottom: 8px;
+    }
+
     .step7-sub {
       font-size: 0.95rem;
       color: #cbd5e1;
       line-height: 1.55;
+    }
+
+    .nugr-messages {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0;
+      padding: 8px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.75);
+    }
+
+    .nugr-msg {
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+
+    .nugr-msg.user {
+      background: rgba(37, 99, 235, 0.35);
+      align-self: flex-end;
+    }
+
+    .nugr-msg.bot {
+      background: rgba(51, 65, 85, 0.75);
+      align-self: flex-start;
+    }
+
+    .nugr-input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .nugr-input-row input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(15, 23, 42, 0.9);
+      color: #ffffff;
+      font-size: 0.92rem;
+    }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 12px;
+      background: rgba(15, 23, 42, 0.96);
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(10px);
+    }
+
+    .nav-item-btn {
+      flex: 1;
+      min-width: 0;
+      padding: 9px 8px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-item-btn:hover,
+    .nav-item-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: #38bdf8;
+    }
+
+    .search-mini-icon {
+      font-size: 0.82rem;
+      line-height: 1;
     }
   </style>
 </head>
@@ -283,18 +489,87 @@
     </div>
   </section>
 
-  <!-- Step 7: Main Diagnosed -->
-  <section id="step7-card" style="display:none;" aria-label="Step 7 Main Diagnosed">
+  <!-- Step 7: Main Dashboard -->
+  <section id="step7-card" style="display:none;" aria-label="Step 7 Main Dashboard">
+    <div class="dash-top-header">
+      <div class="dash-left-controls">
+        <button type="button" id="top-profile-btn" class="profile-btn">Profile</button>
+        <button type="button" id="top-hamburger-btn" class="hamburger-btn" aria-label="Menu">&#9776;</button>
+      </div>
+
+      <div class="dash-right-google" id="top-google-badge-box">
+        <div id="google-round-letter" class="google-round-letter">G</div>
+        <div id="signed-in-small-text" class="signed-in-small">signed in as guest</div>
+      </div>
+    </div>
+
+    <div id="hamburger-drawer" class="hamburger-drawer" style="display:none;">
+      <strong>Dashboard Menu</strong><br />
+      Step 7 (Main Diagnosed) active &bull; Device &amp; IP anti-fraud protected.
+    </div>
+
     <h2 class="form-title">Step 7 — Main Diagnosed</h2>
     <p id="step7-message" class="step7-sub">System check complete. Welcome to Step 7 (Main Diagnosed).</p>
     <div id="step7-diagnostics" class="details"></div>
+
+    <!-- Profile View -->
+    <div id="panel-profile" class="dash-panel" style="display:none;">
+      <h3>Profile Details</h3>
+      <div id="profile-details-content" class="details">Loading profile...</div>
+    </div>
+
+    <!-- Search View -->
+    <div id="panel-search" class="dash-panel" style="display:none;">
+      <h3>Search Within Learning Path</h3>
+      <input type="text" id="dash-search-input" placeholder="Search steps, features, laws, or personal info..." style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(15,23,42,0.9);color:#fff;" />
+      <div id="dash-search-results" class="details">Type a keyword to search inside the app.</div>
+    </div>
+
+    <!-- Play Games Placeholder View -->
+    <div id="panel-games" class="dash-panel" style="display:none;">
+      <h3>Play Games</h3>
+      <p class="step7-sub">Games area ready—you can add your games here later.</p>
+    </div>
+
+    <!-- Public Chat View -->
+    <div id="panel-public-chat" class="dash-panel" style="display:none;">
+      <h3>Public Chat</h3>
+      <p class="step7-sub">Public Chat channel is ready on Step 7.</p>
+    </div>
+
+    <!-- Nugr AI Chat View -->
+    <div id="panel-nugr" class="dash-panel">
+      <h3>Nugr — Live App, Browser &amp; Personal Info AI</h3>
+      <p class="hint">
+        Nugr can read live app/browser diagnostics and fetch your saved server/personal details via <code>/api/nugr-context</code>.
+      </p>
+      <div id="nugr-messages" class="nugr-messages">
+        <div class="nugr-msg bot">Hi! I am Nugr. Ask me about any step, how the app works, your connection, or your personal info saved on the server/browser.</div>
+      </div>
+      <div class="nugr-input-row">
+        <input type="text" id="nugr-input" placeholder="Ask Nugr anything (e.g., my personal info, step 6, connection, device)..." />
+        <button type="button" id="nugr-send-btn" class="next-btn">Ask Nugr</button>
+      </div>
+    </div>
   </section>
+
+  <!-- Bottom Navigation Bar -->
+  <nav id="bottom-nav-bar" class="bottom-nav-bar" style="display:none;" aria-label="Dashboard Bottom Navigation">
+    <button type="button" id="nav-search-btn" class="nav-item-btn">
+      <span class="search-mini-icon">&#128269;</span>
+      <span>Search</span>
+    </button>
+    <button type="button" id="nav-games-btn" class="nav-item-btn">Play games</button>
+    <button type="button" id="nav-public-chat-btn" class="nav-item-btn">Public Chat</button>
+    <button type="button" id="nav-nugr-btn" class="nav-item-btn active">Nugr</button>
+  </nav>
 
   <script>
     const DEVICE_STORAGE_KEY = "lp_device_id";
     let cachedDeviceId = null;
     let googleUserData = null;
     let latestConnSummary = null;
+    let liveNugrServerData = null;
 
     function getOrCreateDeviceId() {
       if (cachedDeviceId) return cachedDeviceId;
@@ -354,6 +629,7 @@
     const step6LoadingCard = document.getElementById("step6-loading-card");
     const step6Card = document.getElementById("step6-card");
     const step7Card = document.getElementById("step7-card");
+    const bottomNavBar = document.getElementById("bottom-nav-bar");
 
     const words = message.split(" ");
     let letterIndex = 0;
@@ -479,9 +755,62 @@
       cardEl.style.display = "none";
     }
 
-    function openStep7(msg) {
+    function updateGoogleHeaderBadge(fallbackEmail) {
+      const email = googleUserData?.email || fallbackEmail || "";
+      const letterEl = document.getElementById("google-round-letter");
+      const smallTextEl = document.getElementById("signed-in-small-text");
+      if (email) {
+        letterEl.textContent = email.trim().charAt(0).toUpperCase() || "G";
+        smallTextEl.textContent = `signed in as ${email}`;
+      } else {
+        letterEl.textContent = "G";
+        smallTextEl.textContent = "signed in as system user";
+      }
+    }
+
+    function setActiveDashboardPanel(panelId, navBtnId) {
+      ["panel-profile", "panel-search", "panel-games", "panel-public-chat", "panel-nugr"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = id === panelId ? "block" : "none";
+      });
+      ["nav-search-btn", "nav-games-btn", "nav-public-chat-btn", "nav-nugr-btn"].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.classList.toggle("active", id === navBtnId);
+      });
+    }
+
+    async function refreshNugrLiveContext() {
+      try {
+        const res = await fetch("/api/nugr-context", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            google_sub: googleUserData?.sub || null,
+            device_id: getOrCreateDeviceId()
+          })
+        });
+        if (res.ok) {
+          liveNugrServerData = await res.json();
+          const login = liveNugrServerData?.personalInfo?.login;
+          const form = liveNugrServerData?.personalInfo?.profileForm;
+          const profileBox = document.getElementById("profile-details-content");
+          if (profileBox) {
+            profileBox.innerHTML = `
+              <strong>Google Account:</strong> ${escapeHtml(googleUserData?.email || login?.google_email || "System Verified")}<br>
+              <strong>Device ID:</strong> ${escapeHtml(getOrCreateDeviceId())}<br>
+              <strong>IP Address:</strong> ${escapeHtml(liveNugrServerData?.liveServer?.ipAddress || "Unavailable")}<br>
+              <strong>Saved Name:</strong> ${escapeHtml(form?.sweet_name || login?.google_name || "Not set yet")}<br>
+              <strong>Institution:</strong> ${escapeHtml(form?.institution_type || "Not set yet")} ${form?.institution_category ? `(${escapeHtml(form.institution_category)})` : ""}
+            `;
+          }
+        }
+      } catch (_) {}
+    }
+
+    function openStep7(msg, recognizedEmail) {
       hideCard(step6LoadingCard);
       hideCard(step6Card);
+      updateGoogleHeaderBadge(recognizedEmail);
       document.getElementById("step7-message").textContent = msg;
       const diagEl = document.getElementById("step7-diagnostics");
       if (latestConnSummary) {
@@ -492,11 +821,15 @@
         diagEl.innerHTML = `<strong>Diagnosed Connection:</strong> ${latestConnSummary.quality} (${latestConnSummary.source}) — Ping: ${pingText}, Speed: ${speedText}`;
       }
       showCard(step7Card);
+      bottomNavBar.style.display = "flex";
+      setActiveDashboardPanel("panel-nugr", "nav-nugr-btn");
+      refreshNugrLiveContext();
     }
 
     function startStep6FlowWithPulsingDots() {
       hideCard(step6Card);
       hideCard(step7Card);
+      bottomNavBar.style.display = "none";
       showCard(step6LoadingCard);
 
       const dotsEl = document.getElementById("pulsing-dots");
@@ -533,9 +866,121 @@
           errEl.textContent = data.error || "Could not save your agreement.";
           return;
         }
-        openStep7(data.message || "Step 6 accepted. Welcome to Step 7 (Main Diagnosed).");
+        openStep7(data.message || "Step 6 accepted. Welcome to Step 7 (Main Diagnosed).", googleUserData?.email);
       } catch (_) {
         errEl.textContent = "Network error while saving Step 6 agreement.";
+      }
+    });
+
+    // Top-left Profile & Hamburger controls
+    document.getElementById("top-profile-btn").addEventListener("click", () => {
+      refreshNugrLiveContext();
+      setActiveDashboardPanel("panel-profile", null);
+    });
+
+    document.getElementById("top-hamburger-btn").addEventListener("click", () => {
+      const drawer = document.getElementById("hamburger-drawer");
+      drawer.style.display = drawer.style.display === "none" ? "block" : "none";
+    });
+
+    // Bottom navigation controls
+    document.getElementById("nav-search-btn").addEventListener("click", () => {
+      setActiveDashboardPanel("panel-search", "nav-search-btn");
+    });
+
+    document.getElementById("nav-games-btn").addEventListener("click", () => {
+      setActiveDashboardPanel("panel-games", "nav-games-btn");
+    });
+
+    document.getElementById("nav-public-chat-btn").addEventListener("click", () => {
+      setActiveDashboardPanel("panel-public-chat", "nav-public-chat-btn");
+    });
+
+    document.getElementById("nav-nugr-btn").addEventListener("click", () => {
+      setActiveDashboardPanel("panel-nugr", "nav-nugr-btn");
+      refreshNugrLiveContext();
+    });
+
+    // Search inside app
+    document.getElementById("dash-search-input").addEventListener("input", e => {
+      const q = e.target.value.trim().toLowerCase();
+      const out = document.getElementById("dash-search-results");
+      if (!q) {
+        out.textContent = "Type a keyword to search inside the app.";
+        return;
+      }
+      const items = [
+        "Step 7 (Main Diagnosed) — Main dashboard with Profile, Hamburger menu, Google badge, Search, Play games, Public Chat, and Nugr AI.",
+        "Step 6 — Terms & Conditions, permanent record warning, pulsating .. loading screen, and I Agree button.",
+        "Copyright & Anti-Fraud Acts — Copyright Act 1957, IT Act 2000, BNS 2023, DPDP Act 2023, Berne Convention, WIPO Copyright Treaty.",
+        "Nugr AI — Reads browser/connection diagnostics and queries /api/nugr-context for server & personal info."
+      ].filter(item => item.toLowerCase().includes(q));
+      out.innerHTML = items.length ? items.map(x => `<div>&bull; ${escapeHtml(x)}</div>`).join("") : "No matching section found.";
+    });
+
+    // Nugr AI live browser + server/personal info assistant
+    function appendNugrMessage(text, who) {
+      const box = document.getElementById("nugr-messages");
+      const div = document.createElement("div");
+      div.className = `nugr-msg ${who}`;
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function askNugr(questionText) {
+      await refreshNugrLiveContext();
+      const q = questionText.toLowerCase();
+      const login = liveNugrServerData?.personalInfo?.login;
+      const form = liveNugrServerData?.personalInfo?.profileForm;
+      const srv = liveNugrServerData?.liveServer;
+
+      if (q.includes("personal") || q.includes("my info") || q.includes("who am i") || q.includes("profile") || q.includes("name") || q.includes("age") || q.includes("dob")) {
+        return [
+          `Live Browser & Server Personal Info:`,
+          `• Google Email: ${googleUserData?.email || login?.google_email || "Not signed in with Google"}`,
+          `• Device ID: ${getOrCreateDeviceId()}`,
+          `• Live IP: ${srv?.ipAddress || "Unavailable"}`,
+          `• Saved Profile Name: ${form?.sweet_name || login?.google_name || "No form_u3 row yet"}`,
+          `• Institution: ${form ? `${form.institution_type} (${form.institution_category})` : "None saved"}`,
+          `• Age / DOB: ${form ? `${form.entered_age} / ${form.dob}` : "None saved"}`
+        ].join("\n");
+      }
+
+      if (q.includes("connection") || q.includes("speed") || q.includes("ping") || q.includes("internet") || q.includes("wifi")) {
+        return latestConnSummary
+          ? `Live Connection: ${latestConnSummary.quality} via ${latestConnSummary.source} (Ping: ${latestConnSummary.pingMs ?? "N/A"} ms, Speed: ${latestConnSummary.mbps ?? "N/A"} Mbps; fingerprint: ${getNetworkFingerprint()}).`
+          : `Connection fingerprint: ${getNetworkFingerprint()}.`;
+      }
+
+      if (q.includes("step 6") || q.includes("terms") || q.includes("law") || q.includes("copyright") || q.includes("fraud")) {
+        return "Step 6 shows the permanent record warning, a 5-second pulsating .. loading screen, and Terms & Conditions covering the Copyright Act, 1957, Information Technology Act, 2000, Bharatiya Nyaya Sanhita (BNS), 2023, DPDP Act, 2023, Berne Convention, and WIPO Copyright Treaty. Once accepted, recognized devices/IPs skip straight to Step 7.";
+      }
+
+      return [
+        `Nugr Live Check (Step 7 — Main Diagnosed):`,
+        `• Browser Device ID: ${getOrCreateDeviceId()}`,
+        `• Live Server IP: ${srv?.ipAddress || "Checking..."}`,
+        `• Connection: ${latestConnSummary ? `${latestConnSummary.quality} (${latestConnSummary.mbps ?? 0} Mbps)` : getNetworkFingerprint()}`,
+        `• D1 Login Record Found: ${srv?.matchedLoginRecord ? "Yes" : "No"} | D1 Form Record Found: ${srv?.matchedFormRecord ? "Yes" : "No"}`,
+        `Ask me about your "personal info", "connection", or "step 6" for specific details.`
+      ].join("\n");
+    }
+
+    document.getElementById("nugr-send-btn").addEventListener("click", async () => {
+      const inp = document.getElementById("nugr-input");
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = "";
+      appendNugrMessage(text, "user");
+      const reply = await askNugr(text);
+      appendNugrMessage(reply, "bot");
+    });
+
+    document.getElementById("nugr-input").addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        document.getElementById("nugr-send-btn").click();
       }
     });
 
@@ -552,12 +997,22 @@
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.goToStep7) {
-          openStep7(data.message || "System recognized you. Entering Step 7 (Main Diagnosed).");
+          openStep7(data.message || "System recognized you. Entering Step 7 (Main Diagnosed).", data.google_email);
           return;
         }
       } catch (_) {}
 
       startStep6FlowWithPulsingDots();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[m]));
     }
 
     const totalAnimationMs = ((Math.max(letterIndex - 1, 0) * stepDelay) + animDuration) * 1000;
