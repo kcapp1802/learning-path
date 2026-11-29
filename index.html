@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Learning Path — Form U3</title>
+  <title>Learning Path</title>
   <style>
     * {
       margin: 0;
@@ -45,22 +45,24 @@
     }
 
     #status-box,
+    #login-card,
     #wizard-card,
     #antifraud-card,
     #step4-card {
       opacity: 0;
       transform: translateY(14px);
       transition: opacity 0.35s ease, transform 0.35s ease;
-      background: rgba(15, 23, 42, 0.82);
+      background: rgba(15, 23, 42, 0.85);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 18px;
-      padding: 24px 24px;
+      padding: 24px;
       max-width: 560px;
       width: 100%;
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
     }
 
     #status-box.visible,
+    #login-card.visible,
     #wizard-card.visible,
     #antifraud-card.visible,
     #step4-card.visible {
@@ -101,7 +103,8 @@
     }
 
     .recheck-btn,
-    .next-btn {
+    .next-btn,
+    .secondary-btn {
       padding: 11px 20px;
       border-radius: 10px;
       font-size: 0.95rem;
@@ -119,6 +122,99 @@
     }
 
     .recheck-btn:hover { background: rgba(255, 255, 255, 0.16); }
+
+    .form-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #f8fafc;
+    }
+
+    .field-group {
+      margin-top: 12px;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(30, 41, 59, 0.92);
+      color: #ffffff;
+      font-size: 1rem;
+      font-family: inherit;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+    }
+
+    textarea {
+      min-height: 135px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .hint {
+      font-size: 0.82rem;
+      color: #94a3b8;
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    .ok-text {
+      color: #86efac;
+      font-size: 0.88rem;
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+
+    .error-text {
+      color: #f87171;
+      font-size: 0.86rem;
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+
+    .action-row {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .next-btn {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #ffffff;
+      min-width: 120px;
+    }
+
+    .next-btn:hover { opacity: 0.94; }
+
+    .secondary-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .secondary-btn:hover { background: rgba(255, 255, 255, 0.18); }
 
     .progress-bar-wrap {
       width: 100%;
@@ -170,42 +266,6 @@
       line-height: 1.4;
     }
 
-    .hint {
-      font-size: 0.82rem;
-      color: #94a3b8;
-      margin-top: 8px;
-      line-height: 1.4;
-    }
-
-    input[type="text"],
-    input[type="number"],
-    input[type="date"],
-    select,
-    textarea {
-      width: 100%;
-      padding: 13px 14px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: rgba(30, 41, 59, 0.92);
-      color: #ffffff;
-      font-size: 1rem;
-      font-family: inherit;
-    }
-
-    input:focus,
-    select:focus,
-    textarea:focus {
-      outline: none;
-      border-color: #38bdf8;
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
-    }
-
-    textarea {
-      min-height: 135px;
-      resize: vertical;
-      line-height: 1.5;
-    }
-
     .option-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -240,28 +300,6 @@
       margin-top: 6px;
     }
 
-    .action-row {
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-      margin-top: 16px;
-    }
-
-    .next-btn {
-      background: linear-gradient(135deg, #0ea5e9, #2563eb);
-      color: #ffffff;
-      min-width: 120px;
-    }
-
-    .next-btn:hover { opacity: 0.94; }
-
-    .error-text {
-      color: #f87171;
-      font-size: 0.86rem;
-      margin-top: 8px;
-    }
-
-    /* Anti-fraud screen */
     #antifraud-card {
       text-align: center;
     }
@@ -283,13 +321,6 @@
       min-height: 36px;
     }
 
-    .form-title {
-      font-size: 1.35rem;
-      font-weight: 700;
-      margin-bottom: 8px;
-      color: #f8fafc;
-    }
-
     .step4-sub {
       font-size: 0.95rem;
       color: #cbd5e1;
@@ -306,6 +337,54 @@
     <div id="result-area"></div>
   </div>
 
+  <!-- Step 4 Login First -->
+  <section id="login-card" style="display:none;" aria-label="Step 4 Login">
+    <h2 class="form-title">Login to Learning Path</h2>
+    <p class="hint">
+      Google login is required. Email, Facebook, and WhatsApp are optional. Mobile number with Gmail OTP is required to finish login.
+    </p>
+
+    <div class="action-row" style="justify-content: flex-start;">
+      <button type="button" id="google-login-btn" class="next-btn">Continue with Google (Required)</button>
+    </div>
+    <div id="google-status" class="hint">Google account not signed in yet.</div>
+
+    <div class="field-group">
+      <label class="field-label" for="opt-email">Email (Optional)</label>
+      <input type="text" id="opt-email" placeholder="Optional email address" />
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="opt-facebook">Facebook (Optional)</label>
+      <input type="text" id="opt-facebook" placeholder="Optional Facebook name or link" />
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="opt-whatsapp">WhatsApp (Optional)</label>
+      <input type="text" id="opt-whatsapp" placeholder="Optional WhatsApp number" />
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="mobile-number-input">Mobile Number (Required to Login)</label>
+      <input type="text" id="mobile-number-input" placeholder="Enter your mobile number" />
+      <div class="action-row" style="justify-content: flex-start;">
+        <button type="button" id="send-otp-btn" class="secondary-btn">Send OTP to Gmail</button>
+      </div>
+      <div id="otp-sent-msg" class="ok-text"></div>
+    </div>
+
+    <div id="otp-verify-box" class="field-group" style="display:none;">
+      <label class="field-label" for="mobile-otp-input">Enter OTP Sent to Your Gmail</label>
+      <input type="text" id="mobile-otp-input" placeholder="Enter one-time code (e.g., LP-104829)" />
+      <div class="action-row">
+        <button type="button" id="verify-login-btn" class="next-btn">Verify Mobile & Continue</button>
+      </div>
+    </div>
+
+    <div id="login-error" class="error-text"></div>
+  </section>
+
+  <!-- Form U3 Wizard -->
   <section id="wizard-card" style="display:none;" aria-label="Form U3">
     <div class="progress-bar-wrap">
       <div id="progress-fill" class="progress-bar-fill"></div>
@@ -323,15 +402,17 @@
     <div id="double-dots" class="double-dots">..</div>
   </section>
 
-  <!-- Step 4 Screen -->
+  <!-- Step 4 Main Screen -->
   <section id="step4-card" style="display:none;" aria-label="Step 4">
     <h2 class="form-title">Step 4 — Learning Path</h2>
-    <p id="step4-message" class="step4-sub">Welcome to Step 4.</p>
+    <p id="step4-message" class="step4-sub">You are logged in and ready for Step 4.</p>
   </section>
 
   <script>
     const DEVICE_STORAGE_KEY = "lp_device_id";
     let cachedDeviceId = null;
+    let googleUserData = null;
+    let otpSentFlag = false;
 
     function getOrCreateDeviceId() {
       if (cachedDeviceId) return cachedDeviceId;
@@ -360,11 +441,36 @@
       return `${onlinePart}|${typePart}|${effPart}`;
     }
 
+    // Parse Google OAuth payload if redirected back from /auth/google/callback
+    (function loadGoogleFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const rawAuth = params.get("google_auth");
+      if (rawAuth) {
+        try {
+          const decodedJson = decodeURIComponent(escape(atob(decodeURIComponent(rawAuth))));
+          const parsed = JSON.parse(decodedJson);
+          if (parsed && parsed.sub && parsed.email) {
+            googleUserData = parsed;
+            sessionStorage.setItem("lp_google_user", JSON.stringify(parsed));
+          }
+        } catch (_) {}
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } else {
+        try {
+          const savedSession = sessionStorage.getItem("lp_google_user");
+          if (savedSession) {
+            googleUserData = JSON.parse(savedSession);
+          }
+        } catch (_) {}
+      }
+    })();
+
     const message = "Hello, welcome to Learning Path";
     const container = document.getElementById("welcome-text");
     const statusBox = document.getElementById("status-box");
     const checkingMsg = document.getElementById("checking-msg");
     const resultArea = document.getElementById("result-area");
+    const loginCard = document.getElementById("login-card");
     const wizardCard = document.getElementById("wizard-card");
     const questionStage = document.getElementById("question-stage");
     const stepLabel = document.getElementById("step-label");
@@ -477,6 +583,137 @@
       }
     }
 
+    function showCard(cardEl) {
+      cardEl.style.display = "block";
+      requestAnimationFrame(() => cardEl.classList.add("visible"));
+    }
+
+    function hideCard(cardEl) {
+      cardEl.classList.remove("visible");
+      cardEl.style.display = "none";
+    }
+
+    function openStep4(msg) {
+      hideCard(loginCard);
+      hideCard(wizardCard);
+      hideCard(antifraudCard);
+      document.getElementById("step4-message").textContent = msg;
+      showCard(step4Card);
+    }
+
+    function openFormWizard() {
+      hideCard(loginCard);
+      currentStepIndex = 0;
+      isTransitioning = false;
+      showCard(wizardCard);
+      renderCurrentStep();
+    }
+
+    // Login screen interactions
+    document.getElementById("google-login-btn").addEventListener("click", () => {
+      window.location.href = "/auth/google/start";
+    });
+
+    document.getElementById("send-otp-btn").addEventListener("click", async () => {
+      const errEl = document.getElementById("login-error");
+      const sentEl = document.getElementById("otp-sent-msg");
+      errEl.textContent = "";
+      sentEl.textContent = "";
+
+      if (!googleUserData || !googleUserData.email) {
+        errEl.textContent = "Please sign in with Google first so we can send the OTP to your Gmail.";
+        return;
+      }
+
+      const mobileVal = document.getElementById("mobile-number-input").value.trim();
+      if (!mobileVal) {
+        errEl.textContent = "Please enter your mobile number first.";
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/send-mobile-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            google_email: googleUserData.email,
+            mobile_number: mobileVal
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          errEl.textContent = data.error || "Could not send OTP to Gmail.";
+          return;
+        }
+        otpSentFlag = true;
+        sentEl.textContent = data.message || `OTP sent to ${googleUserData.email}.`;
+        document.getElementById("otp-verify-box").style.display = "block";
+      } catch (_) {
+        errEl.textContent = "Network error while sending OTP.";
+      }
+    });
+
+    document.getElementById("verify-login-btn").addEventListener("click", async () => {
+      const errEl = document.getElementById("login-error");
+      errEl.textContent = "";
+
+      if (!googleUserData || !googleUserData.sub || !googleUserData.email) {
+        errEl.textContent = "Google login is mandatory before continuing.";
+        return;
+      }
+
+      const mobileVal = document.getElementById("mobile-number-input").value.trim();
+      if (!mobileVal) {
+        errEl.textContent = "Mobile number is mandatory to log in.";
+        return;
+      }
+
+      if (!otpSentFlag) {
+        errEl.textContent = "Please tap 'Send OTP to Gmail' first.";
+        return;
+      }
+
+      const otpCode = document.getElementById("mobile-otp-input").value.trim();
+      if (!otpCode) {
+        errEl.textContent = "Please enter the OTP code sent to your Gmail.";
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/login-check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            google_sub: googleUserData.sub,
+            google_email: googleUserData.email,
+            google_name: googleUserData.name || "",
+            optional_email: document.getElementById("opt-email").value.trim(),
+            facebook_handle: document.getElementById("opt-facebook").value.trim(),
+            whatsapp_number: document.getElementById("opt-whatsapp").value.trim(),
+            mobile_number: mobileVal,
+            otp_code: otpCode,
+            device_id: getOrCreateDeviceId(),
+            network_info: getNetworkFingerprint()
+          })
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          errEl.textContent = data.error || "Login verification failed.";
+          return;
+        }
+
+        if (data.skipForm) {
+          openStep4(data.message || "Welcome back to Step 4!");
+        } else {
+          openFormWizard();
+        }
+      } catch (_) {
+        errEl.textContent = "Could not verify login right now.";
+      }
+    });
+
+    // Form U3 state & steps
     const MAX_WORDS_PER_QUESTION = 200;
     let formData = {
       sweet_name: "",
@@ -745,18 +982,16 @@
         const sel = document.getElementById("step-input");
         const errEl = document.getElementById("step-error");
 
-        const goNextSelect = () => {
+        sel.addEventListener("change", () => {
+          if (sel.value) advanceStep(sel.value);
+        });
+        document.getElementById("step-next-btn").addEventListener("click", () => {
           if (!sel.value) {
             errEl.textContent = "Please choose an option.";
             return;
           }
           advanceStep(sel.value);
-        };
-
-        sel.addEventListener("change", () => {
-          if (sel.value) advanceStep(sel.value);
         });
-        document.getElementById("step-next-btn").addEventListener("click", goNextSelect);
         return;
       }
 
@@ -880,11 +1115,11 @@
     async function autoSaveAndRunAntifraud() {
       const payload = {
         ...formData,
+        google_sub: googleUserData?.sub || null,
         device_id: getOrCreateDeviceId(),
         network_info: getNetworkFingerprint()
       };
 
-      // Clear local form state immediately
       formData = {
         sweet_name: "",
         institution_type: "",
@@ -901,10 +1136,8 @@
         description: ""
       };
 
-      wizardCard.classList.remove("visible");
-      wizardCard.style.display = "none";
-      antifraudCard.style.display = "block";
-      requestAnimationFrame(() => antifraudCard.classList.add("visible"));
+      hideCard(wizardCard);
+      showCard(antifraudCard);
 
       const dotsEl = document.getElementById("double-dots");
       let dotToggle = false;
@@ -925,18 +1158,13 @@
         if (res.status === 409) {
           nextStepMessage =
             body.message ||
-            "An account is already registered on this device, IP address, or network.";
+            "An account is already registered on this device or IP address.";
         }
       } catch (_) {}
 
       setTimeout(() => {
         clearInterval(dotsInterval);
-        antifraudCard.classList.remove("visible");
-        antifraudCard.style.display = "none";
-
-        document.getElementById("step4-message").textContent = nextStepMessage;
-        step4Card.style.display = "block";
-        requestAnimationFrame(() => step4Card.classList.add("visible"));
+        openStep4(nextStepMessage);
       }, 5000);
     }
 
@@ -950,12 +1178,18 @@
       }[m]));
     }
 
+    function updateGoogleStatusUi() {
+      const gStatus = document.getElementById("google-status");
+      if (googleUserData && googleUserData.email) {
+        gStatus.innerHTML = `<span class="ok-text">Signed in with Google: <strong>${escapeHtml(googleUserData.email)}</strong></span>`;
+      }
+    }
+
     const totalAnimationMs = ((Math.max(letterIndex - 1, 0) * stepDelay) + animDuration) * 1000;
     setTimeout(() => {
       runRealConnectionCheck();
-      wizardCard.style.display = "block";
-      renderCurrentStep();
-      requestAnimationFrame(() => wizardCard.classList.add("visible"));
+      updateGoogleStatusUi();
+      showCard(loginCard);
     }, totalAnimationMs);
   </script>
 
