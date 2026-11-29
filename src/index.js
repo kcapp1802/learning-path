@@ -65,7 +65,7 @@ export default {
       );
     }
 
-    // 3. Smart login check (only Google login required)
+    // 3. Smart login check + permanent Google lock
     if (url.pathname === "/api/login-check" && request.method === "POST") {
       try {
         const body = await request.json();
@@ -91,6 +91,27 @@ export default {
           );
         }
 
+        // Prevent switching to a different Google account if this device or IP already has a locked Google account
+        const existingForDeviceOrIp = await env.DB.prepare(
+          `SELECT id, google_sub, google_email, google_locked, form_completed FROM user_logins WHERE ip_address = ? OR device_id = ? LIMIT 1`
+        )
+          .bind(clientIp, deviceId)
+          .first();
+
+        if (
+          existingForDeviceOrIp &&
+          Number(existingForDeviceOrIp.google_locked) === 1 &&
+          existingForDeviceOrIp.google_sub !== googleSub
+        ) {
+          return Response.json(
+            {
+              error: "google_account_locked",
+              message: `This device/IP is permanently bound to ${existingForDeviceOrIp.google_email} and cannot be changed to another Google account.`
+            },
+            { status: 409 }
+          );
+        }
+
         const exactSameIpAndGoogle = await env.DB.prepare(
           `SELECT id, form_completed FROM user_logins WHERE google_sub = ? AND ip_address = ? LIMIT 1`
         )
@@ -99,7 +120,7 @@ export default {
 
         if (exactSameIpAndGoogle && Number(exactSameIpAndGoogle.form_completed) === 1) {
           await env.DB.prepare(
-            `UPDATE user_logins SET optional_email = ?, facebook_handle = ?, whatsapp_number = ?, mobile_number = ?, device_id = ?, network_info = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`
+            `UPDATE user_logins SET optional_email = ?, facebook_handle = ?, whatsapp_number = ?, mobile_number = ?, device_id = ?, network_info = ?, google_locked = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?`
           )
             .bind(
               optionalEmail,
@@ -115,7 +136,7 @@ export default {
           return Response.json({
             skipForm: true,
             mode: "returning_same_ip_google",
-            message: "Matched your Google account and IP address. Skipping form and entering Step 4."
+            message: "Matched your permanently saved Google account and IP address. Skipping form and entering Step 4."
           });
         }
 
@@ -128,8 +149,8 @@ export default {
         await env.DB.prepare(
           `INSERT INTO user_logins (
             google_sub, google_email, google_name, optional_email, facebook_handle, whatsapp_number,
-            mobile_number, device_id, ip_address, network_info, form_completed
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+            mobile_number, device_id, ip_address, network_info, google_locked, form_completed
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0)
           ON CONFLICT(google_sub) DO UPDATE SET
             google_email = excluded.google_email,
             google_name = excluded.google_name,
@@ -140,6 +161,7 @@ export default {
             device_id = excluded.device_id,
             ip_address = excluded.ip_address,
             network_info = excluded.network_info,
+            google_locked = 1,
             updated_at = CURRENT_TIMESTAMP`
         )
           .bind(
@@ -167,11 +189,35 @@ export default {
         return Response.json({
           skipForm: false,
           mode: "first_time_new_user",
-          message: "Google login verified. Please fill out Form U3 before entering Step 4."
+          message: "Google login permanently saved. Accept Step 6 Terms & Conditions to continue."
         });
       } catch (err) {
         return Response.json(
           { error: "Login check failed", details: err.message },
+          { status: 500 }
+        );
+      }
+    }
+
+    // 3b. Record Step 6 Terms & Conditions agreement
+    if (url.pathname === "/api/accept-terms" && request.method === "POST") {
+      try {
+        const body = await request.json();
+        const googleSub = String(body.google_sub || "").trim();
+        if (!googleSub) {
+          return Response.json({ error: "Missing google_sub" }, { status: 400 });
+        }
+
+        await env.DB.prepare(
+          `UPDATE user_logins SET terms_accepted = 1, terms_accepted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE google_sub = ?`
+        )
+          .bind(googleSub)
+          .run();
+
+        return Response.json({ success: true });
+      } catch (err) {
+        return Response.json(
+          { error: "Failed to record terms acceptance", details: err.message },
           { status: 500 }
         );
       }
