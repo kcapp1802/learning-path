@@ -101,8 +101,7 @@
     }
 
     .recheck-btn,
-    .next-btn,
-    .secondary-btn {
+    .next-btn {
       padding: 10px 18px;
       border-radius: 10px;
       font-size: 0.92rem;
@@ -120,14 +119,6 @@
     }
 
     .recheck-btn:hover { background: rgba(255, 255, 255, 0.16); }
-
-    .secondary-btn {
-      background: rgba(255, 255, 255, 0.1);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-    }
-
-    .secondary-btn:hover { background: rgba(255, 255, 255, 0.18); }
 
     .form-title {
       font-size: 1.35rem;
@@ -230,7 +221,6 @@
       margin-bottom: 8px;
     }
 
-    /* Step 7 Dashboard Top Bar */
     .dash-top-header {
       display: flex;
       justify-content: space-between;
@@ -385,7 +375,6 @@
       font-size: 0.92rem;
     }
 
-    /* Bottom Navigation Bar */
     .bottom-nav-bar {
       position: fixed;
       bottom: 0;
@@ -539,15 +528,12 @@
 
     <!-- Nugr AI Chat View -->
     <div id="panel-nugr" class="dash-panel">
-      <h3>Nugr — Live App, Browser &amp; Personal Info AI</h3>
-      <p class="hint">
-        Nugr can read live app/browser diagnostics and fetch your saved server/personal details via <code>/api/nugr-context</code>.
-      </p>
+      <h3>Nugr</h3>
       <div id="nugr-messages" class="nugr-messages">
-        <div class="nugr-msg bot">Hi! I am Nugr. Ask me about any step, how the app works, your connection, or your personal info saved on the server/browser.</div>
+        <div class="nugr-msg bot">Ask Nugr a specific question.</div>
       </div>
       <div class="nugr-input-row">
-        <input type="text" id="nugr-input" placeholder="Ask Nugr anything (e.g., my personal info, step 6, connection, device)..." />
+        <input type="text" id="nugr-input" placeholder="Ask Nugr only what you want to know..." />
         <button type="button" id="nugr-send-btn" class="next-btn">Ask Nugr</button>
       </div>
     </div>
@@ -872,7 +858,6 @@
       }
     });
 
-    // Top-left Profile & Hamburger controls
     document.getElementById("top-profile-btn").addEventListener("click", () => {
       refreshNugrLiveContext();
       setActiveDashboardPanel("panel-profile", null);
@@ -883,7 +868,6 @@
       drawer.style.display = drawer.style.display === "none" ? "block" : "none";
     });
 
-    // Bottom navigation controls
     document.getElementById("nav-search-btn").addEventListener("click", () => {
       setActiveDashboardPanel("panel-search", "nav-search-btn");
     });
@@ -901,7 +885,6 @@
       refreshNugrLiveContext();
     });
 
-    // Search inside app
     document.getElementById("dash-search-input").addEventListener("input", e => {
       const q = e.target.value.trim().toLowerCase();
       const out = document.getElementById("dash-search-results");
@@ -918,7 +901,6 @@
       out.innerHTML = items.length ? items.map(x => `<div>&bull; ${escapeHtml(x)}</div>`).join("") : "No matching section found.";
     });
 
-    // Nugr AI live browser + server/personal info assistant
     function appendNugrMessage(text, who) {
       const box = document.getElementById("nugr-messages");
       const div = document.createElement("div");
@@ -930,41 +912,44 @@
 
     async function askNugr(questionText) {
       await refreshNugrLiveContext();
+
+      try {
+        const res = await fetch("/api/nugr-chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question: questionText,
+            google_sub: googleUserData?.sub || null,
+            device_id: getOrCreateDeviceId(),
+            browser_context: {
+              googleEmail: googleUserData?.email || null,
+              connection: latestConnSummary,
+              networkFingerprint: getNetworkFingerprint(),
+              currentStep: "Step 7 — Main Diagnosed"
+            }
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.reply) {
+          return data.reply;
+        }
+      } catch (_) {}
+
       const q = questionText.toLowerCase();
       const login = liveNugrServerData?.personalInfo?.login;
       const form = liveNugrServerData?.personalInfo?.profileForm;
       const srv = liveNugrServerData?.liveServer;
 
-      if (q.includes("personal") || q.includes("my info") || q.includes("who am i") || q.includes("profile") || q.includes("name") || q.includes("age") || q.includes("dob")) {
-        return [
-          `Live Browser & Server Personal Info:`,
-          `• Google Email: ${googleUserData?.email || login?.google_email || "Not signed in with Google"}`,
-          `• Device ID: ${getOrCreateDeviceId()}`,
-          `• Live IP: ${srv?.ipAddress || "Unavailable"}`,
-          `• Saved Profile Name: ${form?.sweet_name || login?.google_name || "No form_u3 row yet"}`,
-          `• Institution: ${form ? `${form.institution_type} (${form.institution_category})` : "None saved"}`,
-          `• Age / DOB: ${form ? `${form.entered_age} / ${form.dob}` : "None saved"}`
-        ].join("\n");
-      }
+      if (q.includes("ip")) return srv?.ipAddress || "Not found in live data.";
+      if (q.includes("device")) return getOrCreateDeviceId() || "Not found in live data.";
+      if (q.includes("email") || q.includes("google")) return googleUserData?.email || login?.google_email || "Not found in live data.";
+      if (q.includes("name")) return form?.sweet_name || login?.google_name || "Not found in live data.";
+      if (q.includes("age")) return form?.entered_age ? String(form.entered_age) : "Not found in live data.";
+      if (q.includes("dob") || q.includes("birth")) return form?.dob || "Not found in live data.";
+      if (q.includes("speed") || q.includes("mbps")) return latestConnSummary?.mbps !== null && latestConnSummary?.mbps !== undefined ? `${latestConnSummary.mbps} Mbps` : "Not found in live data.";
+      if (q.includes("ping")) return latestConnSummary?.pingMs !== null && latestConnSummary?.pingMs !== undefined ? `${latestConnSummary.pingMs} ms` : "Not found in live data.";
 
-      if (q.includes("connection") || q.includes("speed") || q.includes("ping") || q.includes("internet") || q.includes("wifi")) {
-        return latestConnSummary
-          ? `Live Connection: ${latestConnSummary.quality} via ${latestConnSummary.source} (Ping: ${latestConnSummary.pingMs ?? "N/A"} ms, Speed: ${latestConnSummary.mbps ?? "N/A"} Mbps; fingerprint: ${getNetworkFingerprint()}).`
-          : `Connection fingerprint: ${getNetworkFingerprint()}.`;
-      }
-
-      if (q.includes("step 6") || q.includes("terms") || q.includes("law") || q.includes("copyright") || q.includes("fraud")) {
-        return "Step 6 shows the permanent record warning, a 5-second pulsating .. loading screen, and Terms & Conditions covering the Copyright Act, 1957, Information Technology Act, 2000, Bharatiya Nyaya Sanhita (BNS), 2023, DPDP Act, 2023, Berne Convention, and WIPO Copyright Treaty. Once accepted, recognized devices/IPs skip straight to Step 7.";
-      }
-
-      return [
-        `Nugr Live Check (Step 7 — Main Diagnosed):`,
-        `• Browser Device ID: ${getOrCreateDeviceId()}`,
-        `• Live Server IP: ${srv?.ipAddress || "Checking..."}`,
-        `• Connection: ${latestConnSummary ? `${latestConnSummary.quality} (${latestConnSummary.mbps ?? 0} Mbps)` : getNetworkFingerprint()}`,
-        `• D1 Login Record Found: ${srv?.matchedLoginRecord ? "Yes" : "No"} | D1 Form Record Found: ${srv?.matchedFormRecord ? "Yes" : "No"}`,
-        `Ask me about your "personal info", "connection", or "step 6" for specific details.`
-      ].join("\n");
+      return "Not found in live data.";
     }
 
     document.getElementById("nugr-send-btn").addEventListener("click", async () => {
