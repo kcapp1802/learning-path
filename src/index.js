@@ -377,7 +377,7 @@ export default {
       }
     }
 
-    // Conversational Nugr AI chat: talks & reacts naturally like a human AI, with live D1 + browser context
+    // Live Nugr AI chat on the Cloudflare Worker using openai/gpt-6.2-sol + D1/browser context
     if (url.pathname === "/api/nugr-chat" && request.method === "POST") {
       try {
         const body = await request.json().catch(() => ({}));
@@ -393,6 +393,16 @@ export default {
 
         if (!question) {
           return Response.json({ error: "Missing question" }, { status: 400 });
+        }
+
+        if (!env.AI || typeof env.AI.run !== "function") {
+          return Response.json(
+            {
+              error: "ai_binding_missing",
+              message: "Workers AI binding (env.AI) is not attached to this Worker yet."
+            },
+            { status: 503 }
+          );
         }
 
         const loginRow = googleSub
@@ -425,82 +435,66 @@ export default {
           profileForm: formRow || null
         };
 
-        if (env.AI && typeof env.AI.run === "function") {
-          try {
-            const messages = [
-              {
-                role: "system",
-                content:
-                  `You are Nugr, a friendly, smart, conversational AI assistant living inside Learning Path on Step 7 (Main Diagnosed). Talk and react naturally like a helpful human AI assistant—chat back on greetings like "hi" or "how are you", answer general questions, help with steps/problems in the app, and use Live Context whenever asked about the user's personal info, IP, device, connection, or saved profile. Keep replies clear, warm, and focused on what the user asked.\n\nLive Context:\n${JSON.stringify(liveContext)}`
-              },
-              ...history
-                .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
-                .map(m => ({ role: m.role, content: m.content.slice(0, 600) })),
-              {
-                role: "user",
-                content: question
-              }
-            ];
-
-            const aiResp = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
-              messages,
-              max_tokens: 300,
-              temperature: 0.7
-            });
-
-            const aiText = aiResp?.response ? String(aiResp.response).trim() : "";
-            if (aiText) {
-              return Response.json({ reply: aiText, source: "workers-ai" });
-            }
-          } catch (_) {
-            // Fall through to natural conversational fallback below
+        const messages = [
+          {
+            role: "system",
+            content:
+              `You are Nugr, a conversational AI assistant inside Learning Path on Step 7 (Main Diagnosed). Answer general questions, chat naturally, help with steps/problems, and use Live Context when asked about the user's IP, device, connection, or saved profile.\n\nLive Context:\n${JSON.stringify(liveContext)}`
+          },
+          ...history
+            .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+            .map(m => ({ role: m.role, content: m.content.slice(0, 800) })),
+          {
+            role: "user",
+            content: question
           }
-        }
+        ];
 
-        const q = question.toLowerCase();
-        if (/^(hi|hello|hey|yo|sup|good morning|good afternoon|good evening)\b/i.test(q)) {
-          const name = formRow?.sweet_name || loginRow?.google_name;
-          return Response.json({
-            reply: name
-              ? `Hey ${name}! Good to see you on Step 7. How can I help you today?`
-              : "Hey there! I'm Nugr. How can I help you today?",
-            source: "chat-fallback"
-          });
-        }
-        if (q.includes("how are you")) {
-          return Response.json({
-            reply: "I'm doing great, thanks for asking! What's on your mind?",
-            source: "chat-fallback"
-          });
-        }
-        if (q.includes("ip")) {
-          return Response.json({ reply: `Your current IP address is ${clientIp}.`, source: "chat-fallback" });
-        }
-        if (q.includes("device")) {
-          return Response.json({ reply: `Your device ID is ${deviceId || "unavailable"}.`, source: "chat-fallback" });
-        }
-        if (q.includes("email") || q.includes("google")) {
-          const em = loginRow?.google_email || browserContext?.googleEmail;
-          return Response.json({
-            reply: em ? `You're signed in with ${em}.` : "No Google email is linked to your session right now.",
-            source: "chat-fallback"
-          });
-        }
-        if (q.includes("name")) {
-          const nm = formRow?.sweet_name || loginRow?.google_name;
-          return Response.json({
-            reply: nm ? `Your saved name is ${nm}.` : "I don't see a saved name on your profile yet.",
-            source: "chat-fallback"
-          });
+        const aiResp = await env.AI.run("openai/gpt-6.2-sol", {
+          messages,
+          max_tokens: 400,
+          temperature: 0.7
+        });
+
+        const outputText = Array.isArray(aiResp?.output)
+          ? aiResp.output
+              .map(item =>
+                Array.isArray(item?.content)
+                  ? item.content.map(c => c?.text || "").join("")
+                  : item?.text || ""
+              )
+              .join("")
+          : "";
+
+        const choiceText = Array.isArray(aiResp?.choices)
+          ? aiResp.choices.map(c => c?.message?.content || c?.text || "").join("")
+          : "";
+
+        const replyText =
+          typeof aiResp === "string"
+            ? aiResp.trim()
+            : String(aiResp?.response || aiResp?.output_text || outputText || choiceText || aiResp?.text || "").trim();
+
+        if (!replyText) {
+          return Response.json(
+            {
+              error: "empty_ai_response",
+              message: "Workers AI returned an empty response."
+            },
+            { status: 502 }
+          );
         }
 
         return Response.json({
-          reply: "I'm here and listening! Ask me anything or let me know if you want help with a step or your account info.",
-          source: "chat-fallback"
+          reply: replyText,
+          source: "workers-ai"
         });
       } catch (err) {
         return Response.json(
-          { error: "Nugr chat failed", details: err.message },
+          {
+            error: "workers_ai_error",
+            message: err?.message || "Failed to generate reply from Workers AI."
+          },
           { status: 500 }
         );
       }
