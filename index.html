@@ -46,7 +46,7 @@
 
     #status-box,
     #wizard-card,
-    #profile-preview {
+    #complete-card {
       opacity: 0;
       transform: translateY(14px);
       transition: opacity 0.35s ease, transform 0.35s ease;
@@ -61,7 +61,7 @@
 
     #status-box.visible,
     #wizard-card.visible,
-    #profile-preview.visible {
+    #complete-card.visible {
       opacity: 1;
       transform: translateY(0);
     }
@@ -100,7 +100,8 @@
 
     .recheck-btn,
     .next-btn,
-    .secondary-btn {
+    .secondary-btn,
+    .continue-btn {
       padding: 11px 20px;
       border-radius: 10px;
       font-size: 0.95rem;
@@ -246,6 +247,15 @@
       margin-top: 16px;
     }
 
+    .footer-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+
     .next-btn {
       background: linear-gradient(135deg, #0ea5e9, #2563eb);
       color: #ffffff;
@@ -260,6 +270,14 @@
       border: 1px solid rgba(255, 255, 255, 0.2);
     }
 
+    .continue-btn {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #052e16;
+      font-weight: 700;
+    }
+
+    .continue-btn:hover { opacity: 0.94; }
+
     .error-text {
       color: #f87171;
       font-size: 0.86rem;
@@ -269,7 +287,7 @@
     .form-title {
       font-size: 1.35rem;
       font-weight: 700;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
       color: #f8fafc;
     }
 
@@ -284,31 +302,10 @@
       text-align: center;
     }
 
-    .profile-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-      margin-top: 12px;
-      font-size: 0.92rem;
-    }
-
-    .profile-item {
-      background: rgba(30, 41, 59, 0.72);
-      padding: 11px 14px;
-      border-radius: 10px;
-    }
-
-    .profile-item span {
-      display: block;
-      font-size: 0.76rem;
-      color: #94a3b8;
-      margin-bottom: 3px;
-    }
-
     .sync-status {
-      font-size: 0.85rem;
+      font-size: 0.92rem;
       color: #86efac;
-      margin-top: 10px;
+      margin-top: 8px;
     }
   </style>
 </head>
@@ -332,18 +329,18 @@
     <div id="question-stage"></div>
   </section>
 
-  <section id="profile-preview" style="display:none;" aria-label="Saved Student Profile">
+  <!-- Completion Screen: Hides all entered personal details -->
+  <section id="complete-card" style="display:none;" aria-label="Form Completed">
     <div id="birthday-greeting"></div>
-    <h2 class="form-title">Saved Student Profile</h2>
-    <div id="profile-details" class="profile-grid"></div>
-    <div id="sync-status" class="sync-status"></div>
-    <div class="action-row" style="justify-content: flex-start;">
-      <button type="button" id="edit-form-btn" class="secondary-btn">Fill Again</button>
+    <h2 class="form-title">Form U3 Completed</h2>
+    <div id="sync-status" class="sync-status">Saving to Cloudflare D1...</div>
+    <div class="footer-actions">
+      <button type="button" id="edit-form-btn" class="secondary-btn">Edit / Fill Again</button>
+      <button type="button" id="continue-btn" class="continue-btn">Continue</button>
     </div>
   </section>
 
   <script>
-    // Clear old saved browser preview so every visit starts fresh
     localStorage.removeItem("learning_path_form_u3");
 
     const message = "Hello, welcome to Learning Path";
@@ -355,7 +352,7 @@
     const questionStage = document.getElementById("question-stage");
     const stepLabel = document.getElementById("step-label");
     const progressFill = document.getElementById("progress-fill");
-    const profilePreview = document.getElementById("profile-preview");
+    const completeCard = document.getElementById("complete-card");
 
     const words = message.split(" ");
     let letterIndex = 0;
@@ -862,107 +859,19 @@
       document.getElementById("step-next-btn").addEventListener("click", submitText);
     }
 
-    function calculateAgeAndBirthday(dobString, refDate = new Date()) {
-      if (!dobString) return null;
+    function isBirthdayToday(dobString, refDate = new Date()) {
+      if (!dobString) return false;
       const parts = dobString.split("-");
-      if (parts.length !== 3) return null;
-
-      const birthYear = parseInt(parts[0], 10);
+      if (parts.length !== 3) return false;
       const birthMonth = parseInt(parts[1], 10);
       const birthDay = parseInt(parts[2], 10);
-
-      const currentYear = refDate.getFullYear();
-      const currentMonth = refDate.getMonth() + 1;
-      const currentDay = refDate.getDate();
-
-      let currentAge = currentYear - birthYear;
-      const hadBirthdayThisYear =
-        currentMonth > birthMonth || (currentMonth === birthMonth && currentDay >= birthDay);
-
-      if (!hadBirthdayThisYear) {
-        currentAge -= 1;
-      }
-
-      const isBirthdayToday = currentMonth === birthMonth && currentDay === birthDay;
-      return { currentAge: Math.max(currentAge, 0), isBirthdayToday };
+      return refDate.getMonth() + 1 === birthMonth && refDate.getDate() === birthDay;
     }
 
     async function finishAndSaveForm() {
-      renderProfile(formData, "Saving to Cloudflare D1...");
+      const payloadToSend = { ...formData };
 
-      try {
-        const res = await fetch("/api/form-u3", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formData)
-        });
-        const syncEl = document.getElementById("sync-status");
-        if (res.ok) {
-          syncEl.textContent = "Saved permanently to Cloudflare D1!";
-        } else {
-          syncEl.textContent = "D1 returned status " + res.status + ".";
-        }
-      } catch (_) {
-        document.getElementById("sync-status").textContent = "Could not reach /api/form-u3.";
-      }
-    }
-
-    function renderProfile(data, statusNote = "") {
-      const ageInfo = calculateAgeAndBirthday(data.dob);
-      const displayedAge = ageInfo ? ageInfo.currentAge : data.entered_age;
-      const isBirthday = ageInfo ? ageInfo.isBirthdayToday : false;
-
-      const chosenParentLabel =
-        data.profile_parent_choice === "Mother" ? "Mother Name (Shown)" : "Father Name (Shown)";
-      const chosenParentValue =
-        data.profile_parent_choice === "Mother" ? data.mother_name : data.father_name;
-      const sectionDisplay =
-        data.institution_type === "School"
-          ? data.school_section || "None"
-          : data.college_section || "None";
-
-      document.getElementById("birthday-greeting").innerHTML = isBirthday
-        ? `<div class="birthday-banner">Happy Birthday from Learning Path team! 🎉</div>`
-        : "";
-
-      document.getElementById("profile-details").innerHTML = `
-        <div class="profile-item"><span>Sweet Name</span>${escapeHtml(data.sweet_name)}</div>
-        <div class="profile-item"><span>Institution Type</span>${escapeHtml(data.institution_type)}</div>
-        <div class="profile-item"><span>Category</span>${escapeHtml(data.institution_category)}</div>
-        <div class="profile-item"><span>${escapeHtml(data.institution_type)} Section</span>${escapeHtml(sectionDisplay)}</div>
-        <div class="profile-item"><span>${escapeHtml(chosenParentLabel)}</span>${escapeHtml(chosenParentValue)}</div>
-        <div class="profile-item"><span>Father Name</span>${escapeHtml(data.father_name)}</div>
-        <div class="profile-item"><span>Mother Name</span>${escapeHtml(data.mother_name)}</div>
-        <div class="profile-item"><span>Favourite Subject</span>${escapeHtml(data.subject_liking)}</div>
-        <div class="profile-item"><span>How Found Us</span>${escapeHtml(data.finding_us)}</div>
-        <div class="profile-item"><span>Current Age (Auto DOB)</span>${displayedAge} yrs (Entered: ${escapeHtml(String(data.entered_age))})</div>
-        <div class="profile-item"><span>Date of Birth</span>${escapeHtml(data.dob)}</div>
-        <div class="profile-item"><span>After Studies Goal</span>${escapeHtml(data.description)}</div>
-      `;
-
-      if (statusNote) {
-        document.getElementById("sync-status").textContent = statusNote;
-      }
-
-      wizardCard.classList.remove("visible");
-      wizardCard.style.display = "none";
-      profilePreview.style.display = "block";
-      requestAnimationFrame(() => profilePreview.classList.add("visible"));
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? "").replace(/[&<>"']/g, m => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-      }[m]));
-    }
-
-    document.getElementById("edit-form-btn").addEventListener("click", () => {
-      currentStepIndex = 0;
-      isTransitioning = false;
+      // Wipe in-memory details immediately so submitted details are not shown
       formData = {
         sweet_name: "",
         institution_type: "",
@@ -978,11 +887,57 @@
         dob: "",
         description: ""
       };
-      profilePreview.classList.remove("visible");
-      profilePreview.style.display = "none";
+
+      document.getElementById("birthday-greeting").innerHTML = isBirthdayToday(payloadToSend.dob)
+        ? `<div class="birthday-banner">Happy Birthday from Learning Path team! 🎉</div>`
+        : "";
+
+      document.getElementById("sync-status").textContent = "Saving to Cloudflare D1...";
+      wizardCard.classList.remove("visible");
+      wizardCard.style.display = "none";
+      completeCard.style.display = "block";
+      requestAnimationFrame(() => completeCard.classList.add("visible"));
+
+      try {
+        const res = await fetch("/api/form-u3", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payloadToSend)
+        });
+        const syncEl = document.getElementById("sync-status");
+        if (res.ok) {
+          syncEl.textContent = "Saved permanently to Cloudflare D1!";
+        } else {
+          syncEl.textContent = "D1 returned status " + res.status + ".";
+        }
+      } catch (_) {
+        document.getElementById("sync-status").textContent = "Could not reach /api/form-u3.";
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[m]));
+    }
+
+    document.getElementById("edit-form-btn").addEventListener("click", () => {
+      currentStepIndex = 0;
+      isTransitioning = false;
+      completeCard.classList.remove("visible");
+      completeCard.style.display = "none";
       wizardCard.style.display = "block";
       renderCurrentStep();
       requestAnimationFrame(() => wizardCard.classList.add("visible"));
+    });
+
+    document.getElementById("continue-btn").addEventListener("click", () => {
+      document.getElementById("sync-status").textContent =
+        "Saved permanently to Cloudflare D1! Ready for the next section of Learning Path.";
     });
 
     const totalAnimationMs = ((Math.max(letterIndex - 1, 0) * stepDelay) + animDuration) * 1000;
