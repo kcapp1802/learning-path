@@ -127,13 +127,6 @@
       color: #f8fafc;
     }
 
-    .hint {
-      font-size: 0.85rem;
-      color: #94a3b8;
-      margin-top: 6px;
-      line-height: 1.45;
-    }
-
     .warning-box {
       margin-top: 12px;
       padding: 14px;
@@ -300,6 +293,7 @@
   <script>
     const DEVICE_STORAGE_KEY = "lp_device_id";
     let cachedDeviceId = null;
+    let googleUserData = null;
     let latestConnSummary = null;
 
     function getOrCreateDeviceId() {
@@ -328,6 +322,29 @@
       const onlinePart = navigator.onLine ? "online" : "offline";
       return `${onlinePart}|${typePart}|${effPart}`;
     }
+
+    (function loadGoogleFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const rawAuth = params.get("google_auth");
+      if (rawAuth) {
+        try {
+          const decodedJson = decodeURIComponent(escape(atob(decodeURIComponent(rawAuth))));
+          const parsed = JSON.parse(decodedJson);
+          if (parsed && parsed.sub && parsed.email) {
+            googleUserData = parsed;
+            sessionStorage.setItem("lp_google_user", JSON.stringify(parsed));
+          }
+        } catch (_) {}
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } else {
+        try {
+          const savedSession = sessionStorage.getItem("lp_google_user");
+          if (savedSession) {
+            googleUserData = JSON.parse(savedSession);
+          }
+        } catch (_) {}
+      }
+    })();
 
     const message = "Hello, welcome to Learning Path";
     const container = document.getElementById("welcome-text");
@@ -506,6 +523,7 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            google_sub: googleUserData?.sub || null,
             device_id: getOrCreateDeviceId(),
             network_info: getNetworkFingerprint()
           })
@@ -527,6 +545,7 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            google_sub: googleUserData?.sub || null,
             device_id: getOrCreateDeviceId(),
             network_info: getNetworkFingerprint()
           })
