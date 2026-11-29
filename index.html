@@ -530,11 +530,11 @@
     <div id="panel-nugr" class="dash-panel">
       <h3>Nugr</h3>
       <div id="nugr-messages" class="nugr-messages">
-        <div class="nugr-msg bot">Ask Nugr a specific question.</div>
+        <div class="nugr-msg bot">Hey! I'm Nugr. Say hi, ask me anything, or ask about your personal info, steps, or connection!</div>
       </div>
       <div class="nugr-input-row">
-        <input type="text" id="nugr-input" placeholder="Ask Nugr only what you want to know..." />
-        <button type="button" id="nugr-send-btn" class="next-btn">Ask Nugr</button>
+        <input type="text" id="nugr-input" placeholder="Chat with Nugr..." />
+        <button type="button" id="nugr-send-btn" class="next-btn">Send</button>
       </div>
     </div>
   </section>
@@ -556,6 +556,7 @@
     let googleUserData = null;
     let latestConnSummary = null;
     let liveNugrServerData = null;
+    const nugrChatHistory = [];
 
     function getOrCreateDeviceId() {
       if (cachedDeviceId) return cachedDeviceId;
@@ -912,6 +913,7 @@
 
     async function askNugr(questionText) {
       await refreshNugrLiveContext();
+      nugrChatHistory.push({ role: "user", content: questionText });
 
       try {
         const res = await fetch("/api/nugr-chat", {
@@ -919,6 +921,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             question: questionText,
+            history: nugrChatHistory,
             google_sub: googleUserData?.sub || null,
             device_id: getOrCreateDeviceId(),
             browser_context: {
@@ -931,6 +934,7 @@
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.reply) {
+          nugrChatHistory.push({ role: "assistant", content: data.reply });
           return data.reply;
         }
       } catch (_) {}
@@ -940,16 +944,25 @@
       const form = liveNugrServerData?.personalInfo?.profileForm;
       const srv = liveNugrServerData?.liveServer;
 
-      if (q.includes("ip")) return srv?.ipAddress || "Not found in live data.";
-      if (q.includes("device")) return getOrCreateDeviceId() || "Not found in live data.";
-      if (q.includes("email") || q.includes("google")) return googleUserData?.email || login?.google_email || "Not found in live data.";
-      if (q.includes("name")) return form?.sweet_name || login?.google_name || "Not found in live data.";
-      if (q.includes("age")) return form?.entered_age ? String(form.entered_age) : "Not found in live data.";
-      if (q.includes("dob") || q.includes("birth")) return form?.dob || "Not found in live data.";
-      if (q.includes("speed") || q.includes("mbps")) return latestConnSummary?.mbps !== null && latestConnSummary?.mbps !== undefined ? `${latestConnSummary.mbps} Mbps` : "Not found in live data.";
-      if (q.includes("ping")) return latestConnSummary?.pingMs !== null && latestConnSummary?.pingMs !== undefined ? `${latestConnSummary.pingMs} ms` : "Not found in live data.";
+      let fallbackReply = "I'm right here! What would you like to ask or check?";
+      if (/^(hi|hello|hey|yo|sup|good morning|good afternoon|good evening)\b/i.test(q)) {
+        fallbackReply = "Hey there! How's it going? How can I help you?";
+      } else if (q.includes("how are you")) {
+        fallbackReply = "Doing great, thanks for asking! What can I help you with?";
+      } else if (q.includes("ip")) {
+        fallbackReply = `Your IP address is ${srv?.ipAddress || "not available right now"}.`;
+      } else if (q.includes("device")) {
+        fallbackReply = `Your device ID is ${getOrCreateDeviceId()}.`;
+      } else if (q.includes("email") || q.includes("google")) {
+        const em = googleUserData?.email || login?.google_email;
+        fallbackReply = em ? `You're signed in with ${em}.` : "No Google account is signed in right now.";
+      } else if (q.includes("name")) {
+        const nm = form?.sweet_name || login?.google_name;
+        fallbackReply = nm ? `Your saved name is ${nm}.` : "No saved name is on your profile yet.";
+      }
 
-      return "Not found in live data.";
+      nugrChatHistory.push({ role: "assistant", content: fallbackReply });
+      return fallbackReply;
     }
 
     document.getElementById("nugr-send-btn").addEventListener("click", async () => {
