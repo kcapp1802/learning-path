@@ -530,10 +530,10 @@
     <div id="panel-nugr" class="dash-panel">
       <h3>Nugr</h3>
       <div id="nugr-messages" class="nugr-messages">
-        <div class="nugr-msg bot">Hey! I'm Nugr. Say hi, ask me anything, or ask about your personal info, steps, or connection!</div>
+        <div class="nugr-msg bot">Hey! I'm Nugr. Say hi or ask me any question.</div>
       </div>
       <div class="nugr-input-row">
-        <input type="text" id="nugr-input" placeholder="Chat with Nugr..." />
+        <input type="text" id="nugr-input" placeholder="Ask Nugr anything..." />
         <button type="button" id="nugr-send-btn" class="next-btn">Send</button>
       </div>
     </div>
@@ -937,32 +937,10 @@
           nugrChatHistory.push({ role: "assistant", content: data.reply });
           return data.reply;
         }
-      } catch (_) {}
-
-      const q = questionText.toLowerCase();
-      const login = liveNugrServerData?.personalInfo?.login;
-      const form = liveNugrServerData?.personalInfo?.profileForm;
-      const srv = liveNugrServerData?.liveServer;
-
-      let fallbackReply = "I'm right here! What would you like to ask or check?";
-      if (/^(hi|hello|hey|yo|sup|good morning|good afternoon|good evening)\b/i.test(q)) {
-        fallbackReply = "Hey there! How's it going? How can I help you?";
-      } else if (q.includes("how are you")) {
-        fallbackReply = "Doing great, thanks for asking! What can I help you with?";
-      } else if (q.includes("ip")) {
-        fallbackReply = `Your IP address is ${srv?.ipAddress || "not available right now"}.`;
-      } else if (q.includes("device")) {
-        fallbackReply = `Your device ID is ${getOrCreateDeviceId()}.`;
-      } else if (q.includes("email") || q.includes("google")) {
-        const em = googleUserData?.email || login?.google_email;
-        fallbackReply = em ? `You're signed in with ${em}.` : "No Google account is signed in right now.";
-      } else if (q.includes("name")) {
-        const nm = form?.sweet_name || login?.google_name;
-        fallbackReply = nm ? `Your saved name is ${nm}.` : "No saved name is on your profile yet.";
+        return data.message || data.error || "Server did not return an AI reply.";
+      } catch (err) {
+        return `Network error talking to /api/nugr-chat: ${err.message}`;
       }
-
-      nugrChatHistory.push({ role: "assistant", content: fallbackReply });
-      return fallbackReply;
     }
 
     document.getElementById("nugr-send-btn").addEventListener("click", async () => {
