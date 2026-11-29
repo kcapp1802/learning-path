@@ -45,10 +45,9 @@
     }
 
     #status-box,
-    #login-card,
-    #wizard-card,
-    #antifraud-card,
-    #step4-card {
+    #step6-loading-card,
+    #step6-card,
+    #step7-card {
       opacity: 0;
       transform: translateY(14px);
       transition: opacity 0.35s ease, transform 0.35s ease;
@@ -56,16 +55,15 @@
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 18px;
       padding: 24px;
-      max-width: 560px;
+      max-width: 580px;
       width: 100%;
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
     }
 
     #status-box.visible,
-    #login-card.visible,
-    #wizard-card.visible,
-    #antifraud-card.visible,
-    #step4-card.visible {
+    #step6-loading-card.visible,
+    #step6-card.visible,
+    #step7-card.visible {
       opacity: 1;
       transform: translateY(0);
     }
@@ -104,7 +102,7 @@
 
     .recheck-btn,
     .next-btn {
-      padding: 11px 20px;
+      padding: 11px 22px;
       border-radius: 10px;
       font-size: 0.95rem;
       font-weight: 600;
@@ -129,59 +127,22 @@
       color: #f8fafc;
     }
 
-    .field-group {
-      margin-top: 12px;
-    }
-
-    label.field-label {
-      display: block;
-      font-size: 0.85rem;
-      color: #cbd5e1;
-      margin-bottom: 6px;
-      font-weight: 600;
-    }
-
-    input[type="text"],
-    input[type="number"],
-    input[type="date"],
-    select,
-    textarea {
-      width: 100%;
-      padding: 13px 14px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: rgba(30, 41, 59, 0.92);
-      color: #ffffff;
-      font-size: 1rem;
-      font-family: inherit;
-    }
-
-    input:focus,
-    select:focus,
-    textarea:focus {
-      outline: none;
-      border-color: #38bdf8;
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
-    }
-
-    textarea {
-      min-height: 135px;
-      resize: vertical;
-      line-height: 1.5;
-    }
-
     .hint {
-      font-size: 0.82rem;
+      font-size: 0.85rem;
       color: #94a3b8;
       margin-top: 6px;
-      line-height: 1.4;
+      line-height: 1.45;
     }
 
-    .ok-text {
-      color: #86efac;
-      font-size: 0.88rem;
-      margin-top: 8px;
-      line-height: 1.4;
+    .warning-box {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(234, 179, 8, 0.14);
+      border: 1px solid rgba(234, 179, 8, 0.45);
+      color: #fde68a;
+      font-size: 0.9rem;
+      line-height: 1.5;
     }
 
     .error-text {
@@ -195,107 +156,23 @@
       display: flex;
       justify-content: flex-end;
       gap: 10px;
-      margin-top: 14px;
+      margin-top: 16px;
       flex-wrap: wrap;
     }
 
     .next-btn {
       background: linear-gradient(135deg, #0ea5e9, #2563eb);
       color: #ffffff;
-      min-width: 120px;
+      min-width: 130px;
     }
 
     .next-btn:hover { opacity: 0.94; }
 
-    .progress-bar-wrap {
-      width: 100%;
-      height: 6px;
-      background: rgba(255, 255, 255, 0.1);
-      border-radius: 999px;
-      overflow: hidden;
-      margin-bottom: 16px;
-    }
-
-    .progress-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #38bdf8, #22c55e);
-      transition: width 0.35s ease;
-    }
-
-    .step-indicator {
-      font-size: 0.82rem;
-      color: #94a3b8;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    #question-stage {
-      transition: opacity 0.28s ease, transform 0.28s ease;
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    #question-stage.magic-out {
-      opacity: 0;
-      transform: translateY(-12px) scale(0.98);
-      pointer-events: none;
-    }
-
-    #question-stage.magic-in {
-      opacity: 0;
-      transform: translateY(12px) scale(0.98);
-    }
-
-    .q-title {
-      font-size: 1.22rem;
-      font-weight: 700;
-      color: #f8fafc;
-      margin-bottom: 14px;
-      line-height: 1.4;
-    }
-
-    .option-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-    }
-
-    .option-btn {
-      width: 100%;
-      text-align: left;
-      padding: 13px 16px;
-      border-radius: 12px;
-      background: rgba(30, 41, 59, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: #ffffff;
-      font-size: 0.98rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
-    }
-
-    .option-btn:hover {
-      background: rgba(56, 189, 248, 0.18);
-      border-color: #38bdf8;
-      transform: translateY(-1px);
-    }
-
-    .counter-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.82rem;
-      color: #94a3b8;
-      margin-top: 6px;
-    }
-
-    #antifraud-card {
+    #step6-loading-card {
       text-align: center;
     }
 
-    .antifraud-msg {
+    .loading-msg {
       font-size: 1.08rem;
       font-weight: 600;
       color: #f8fafc;
@@ -303,19 +180,58 @@
       margin-bottom: 14px;
     }
 
-    .double-dots {
+    .pulsing-dots {
       display: inline-block;
-      font-size: 1.8rem;
+      font-size: 1.9rem;
       font-weight: 800;
       letter-spacing: 3px;
       color: #38bdf8;
       min-height: 36px;
+      animation: pulseDots 1.1s ease-in-out infinite;
     }
 
-    .step4-sub {
+    @keyframes pulseDots {
+      0%, 100% {
+        opacity: 0.35;
+        transform: scale(0.95);
+      }
+      50% {
+        opacity: 1;
+        transform: scale(1.12);
+      }
+    }
+
+    .terms-scroll-box {
+      max-height: 320px;
+      overflow-y: auto;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      margin-top: 12px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+
+    .terms-scroll-box h3 {
+      font-size: 1rem;
+      color: #38bdf8;
+      margin: 12px 0 6px;
+    }
+
+    .terms-scroll-box h3:first-child {
+      margin-top: 0;
+    }
+
+    .terms-scroll-box p {
+      margin-bottom: 8px;
+    }
+
+    .step7-sub {
       font-size: 0.95rem;
       color: #cbd5e1;
-      line-height: 1.5;
+      line-height: 1.55;
     }
   </style>
 </head>
@@ -328,73 +244,63 @@
     <div id="result-area"></div>
   </div>
 
-  <!-- Login Card: Only Google login required -->
-  <section id="login-card" style="display:none;" aria-label="Google Login">
-    <h2 class="form-title">Login to Learning Path</h2>
-    <p class="hint">
-      Only Google login is required. Email, Facebook, WhatsApp, and mobile number are optional.
-    </p>
+  <!-- Pulsating 5-second loading card before Step 6 -->
+  <section id="step6-loading-card" style="display:none;" aria-live="polite">
+    <div class="loading-msg">Preparing Step 6 Terms &amp; Conditions just a moment</div>
+    <div id="pulsing-dots" class="pulsing-dots">..</div>
+  </section>
 
-    <div class="action-row" style="justify-content: flex-start;">
-      <button type="button" id="google-login-btn" class="next-btn">Continue with Google (Required)</button>
-    </div>
-    <div id="google-status" class="hint">Google account not signed in yet.</div>
+  <!-- Step 6: Warning + Terms & Conditions + I Agree -->
+  <section id="step6-card" style="display:none;" aria-label="Step 6 Terms and Conditions">
+    <h2 class="form-title">Step 6 — Terms &amp; Conditions</h2>
 
-    <div class="field-group">
-      <label class="field-label" for="opt-email">Email (Optional)</label>
-      <input type="text" id="opt-email" placeholder="Optional email address" />
+    <div class="warning-box">
+      <strong>Permanent Account Notice:</strong> Once you proceed and accept, your device and connection record are permanently saved and cannot be changed in the future.
     </div>
 
-    <div class="field-group">
-      <label class="field-label" for="opt-facebook">Facebook (Optional)</label>
-      <input type="text" id="opt-facebook" placeholder="Optional Facebook name or link" />
+    <div class="terms-scroll-box">
+      <h3>1. Permanent System Record &amp; Direct Step 7 Access</h3>
+      <p>
+        By agreeing to these terms, your system identity (device ID and network/IP record) is permanently saved so future visits on your recognized system go directly to Step 7 (Main Diagnosed). Saved records cannot be altered or transferred later.
+      </p>
+
+      <h3>2. Copyright Notice &amp; Intellectual Property Protection</h3>
+      <p>
+        All code, scripts, animations, UI designs, database structures, and learning content on Learning Path are protected by copyright and intellectual property laws. Copying, scraping, cloning, reverse engineering, or unauthorized distribution without written permission is strictly prohibited.
+      </p>
+      <p>
+        <strong>Applicable Copyright Laws:</strong> Protected under the <strong>Copyright Act, 1957</strong> (including infringement, civil remedies, and criminal penalties under Sections 51, 55, and 63) and the <strong>Information Technology Act, 2000</strong> (Sections 43 and 66), as well as international copyright treaties such as the <strong>Berne Convention</strong> and <strong>WIPO Copyright Treaty (WCT)</strong> where applicable.
+      </p>
+
+      <h3>3. Anti-Fraud System &amp; Legal Acts Defending Platform Integrity</h3>
+      <p>
+        Learning Path uses automated anti-fraud detection—including device/IP tracking, duplicate account prevention, abuse monitoring, and permanent record locking—to protect fair access. Bypassing controls, spoofing devices/IPs, or abusing the service is prohibited.
+      </p>
+      <p>
+        <strong>Acts Defending Anti-Fraud &amp; System Security:</strong> Violations involving unauthorized computer access, tampering, identity misuse, or cheating may be addressed under the <strong>Information Technology Act, 2000</strong> (Sections 43, 66, 66C, and 66D), the <strong>Bharatiya Nyaya Sanhita (BNS), 2023</strong> (provisions covering cheating, dishonest inducement, forgery, and mischief), and the <strong>Digital Personal Data Protection (DPDP) Act, 2023</strong>.
+      </p>
+      <p>
+        <em>Disclaimer: This summary is a platform template and does not constitute formal legal advice.</em>
+      </p>
     </div>
 
-    <div class="field-group">
-      <label class="field-label" for="opt-whatsapp">WhatsApp (Optional)</label>
-      <input type="text" id="opt-whatsapp" placeholder="Optional WhatsApp number" />
-    </div>
-
-    <div class="field-group">
-      <label class="field-label" for="opt-mobile">Mobile Number (Optional)</label>
-      <input type="text" id="opt-mobile" placeholder="Optional mobile number" />
-    </div>
-
+    <div id="step6-error" class="error-text"></div>
     <div class="action-row">
-      <button type="button" id="continue-login-btn" class="next-btn">Continue</button>
+      <button type="button" id="agree-step6-btn" class="next-btn">I Agree</button>
     </div>
-
-    <div id="login-error" class="error-text"></div>
   </section>
 
-  <!-- Form U3 Wizard -->
-  <section id="wizard-card" style="display:none;" aria-label="Form U3">
-    <div class="progress-bar-wrap">
-      <div id="progress-fill" class="progress-bar-fill"></div>
-    </div>
-    <div class="step-indicator">
-      <span id="step-label">Question 1</span>
-      <span>Max 200 words per answer</span>
-    </div>
-    <div id="question-stage"></div>
-  </section>
-
-  <!-- Anti-fraud 5-second screen (continuous .. dots, no timer) -->
-  <section id="antifraud-card" style="display:none;" aria-live="polite">
-    <div class="antifraud-msg">wait....we need to save you information for antifraud just a moment</div>
-    <div id="double-dots" class="double-dots">..</div>
-  </section>
-
-  <!-- Step 4 Main Screen -->
-  <section id="step4-card" style="display:none;" aria-label="Step 4">
-    <h2 class="form-title">Step 4 — Learning Path</h2>
-    <p id="step4-message" class="step4-sub">You are logged in and ready for Step 4.</p>
+  <!-- Step 7: Main Diagnosed -->
+  <section id="step7-card" style="display:none;" aria-label="Step 7 Main Diagnosed">
+    <h2 class="form-title">Step 7 — Main Diagnosed</h2>
+    <p id="step7-message" class="step7-sub">System check complete. Welcome to Step 7 (Main Diagnosed).</p>
+    <div id="step7-diagnostics" class="details"></div>
   </section>
 
   <script>
     const DEVICE_STORAGE_KEY = "lp_device_id";
     let cachedDeviceId = null;
-    let googleUserData = null;
+    let latestConnSummary = null;
 
     function getOrCreateDeviceId() {
       if (cachedDeviceId) return cachedDeviceId;
@@ -423,41 +329,14 @@
       return `${onlinePart}|${typePart}|${effPart}`;
     }
 
-    (function loadGoogleFromUrl() {
-      const params = new URLSearchParams(window.location.search);
-      const rawAuth = params.get("google_auth");
-      if (rawAuth) {
-        try {
-          const decodedJson = decodeURIComponent(escape(atob(decodeURIComponent(rawAuth))));
-          const parsed = JSON.parse(decodedJson);
-          if (parsed && parsed.sub && parsed.email) {
-            googleUserData = parsed;
-            sessionStorage.setItem("lp_google_user", JSON.stringify(parsed));
-          }
-        } catch (_) {}
-        window.history.replaceState({}, document.title, window.location.pathname);
-      } else {
-        try {
-          const savedSession = sessionStorage.getItem("lp_google_user");
-          if (savedSession) {
-            googleUserData = JSON.parse(savedSession);
-          }
-        } catch (_) {}
-      }
-    })();
-
     const message = "Hello, welcome to Learning Path";
     const container = document.getElementById("welcome-text");
     const statusBox = document.getElementById("status-box");
     const checkingMsg = document.getElementById("checking-msg");
     const resultArea = document.getElementById("result-area");
-    const loginCard = document.getElementById("login-card");
-    const wizardCard = document.getElementById("wizard-card");
-    const questionStage = document.getElementById("question-stage");
-    const stepLabel = document.getElementById("step-label");
-    const progressFill = document.getElementById("progress-fill");
-    const antifraudCard = document.getElementById("antifraud-card");
-    const step4Card = document.getElementById("step4-card");
+    const step6LoadingCard = document.getElementById("step6-loading-card");
+    const step6Card = document.getElementById("step6-card");
+    const step7Card = document.getElementById("step7-card");
 
     const words = message.split(" ");
     let letterIndex = 0;
@@ -510,6 +389,7 @@
       const sourceLabel = detectNetworkSource();
 
       if (!navigator.onLine) {
+        latestConnSummary = { quality: "OFFLINE", source: sourceLabel, pingMs: null, mbps: null };
         checkingMsg.textContent = "Connection check complete:";
         resultArea.innerHTML = `
           <div class="badge badge-offline">OFFLINE</div>
@@ -542,6 +422,13 @@
           badgeClass = "badge-strong";
         }
 
+        latestConnSummary = {
+          quality: qualityLabel,
+          source: sourceLabel,
+          pingMs: latencyMs,
+          mbps: Number(mbps.toFixed(2))
+        };
+
         checkingMsg.textContent = "Connection check complete:";
         resultArea.innerHTML = `
           <div class="badge ${badgeClass}">${qualityLabel}</div>
@@ -552,6 +439,7 @@
           <button type="button" class="recheck-btn" onclick="runRealConnectionCheck()">Check Again</button>
         `;
       } catch (err) {
+        latestConnSummary = { quality: "Weak", source: sourceLabel, pingMs: null, mbps: null };
         checkingMsg.textContent = "Connection check complete:";
         resultArea.innerHTML = `
           <div class="badge badge-weak">Weak</div>
@@ -574,544 +462,89 @@
       cardEl.style.display = "none";
     }
 
-    function openStep4(msg) {
-      hideCard(loginCard);
-      hideCard(wizardCard);
-      hideCard(antifraudCard);
-      document.getElementById("step4-message").textContent = msg;
-      showCard(step4Card);
+    function openStep7(msg) {
+      hideCard(step6LoadingCard);
+      hideCard(step6Card);
+      document.getElementById("step7-message").textContent = msg;
+      const diagEl = document.getElementById("step7-diagnostics");
+      if (latestConnSummary) {
+        const speedText =
+          latestConnSummary.mbps !== null ? `${latestConnSummary.mbps} Mbps` : "Unavailable";
+        const pingText =
+          latestConnSummary.pingMs !== null ? `${latestConnSummary.pingMs} ms` : "Unavailable";
+        diagEl.innerHTML = `<strong>Diagnosed Connection:</strong> ${latestConnSummary.quality} (${latestConnSummary.source}) — Ping: ${pingText}, Speed: ${speedText}`;
+      }
+      showCard(step7Card);
     }
 
-    function openFormWizard() {
-      hideCard(loginCard);
-      currentStepIndex = 0;
-      isTransitioning = false;
-      showCard(wizardCard);
-      renderCurrentStep();
+    function startStep6FlowWithPulsingDots() {
+      hideCard(step6Card);
+      hideCard(step7Card);
+      showCard(step6LoadingCard);
+
+      const dotsEl = document.getElementById("pulsing-dots");
+      let toggle = false;
+      const dotsTimer = setInterval(() => {
+        toggle = !toggle;
+        dotsEl.textContent = toggle ? ".." : "....";
+      }, 350);
+
+      setTimeout(() => {
+        clearInterval(dotsTimer);
+        hideCard(step6LoadingCard);
+        document.getElementById("step6-error").textContent = "";
+        showCard(step6Card);
+      }, 5000);
     }
 
-    document.getElementById("google-login-btn").addEventListener("click", () => {
-      window.location.href = "/auth/google/start";
-    });
-
-    document.getElementById("continue-login-btn").addEventListener("click", async () => {
-      const errEl = document.getElementById("login-error");
+    document.getElementById("agree-step6-btn").addEventListener("click", async () => {
+      const errEl = document.getElementById("step6-error");
       errEl.textContent = "";
 
-      if (!googleUserData || !googleUserData.sub || !googleUserData.email) {
-        errEl.textContent = "Please sign in with Google first (only Google login is required).";
-        return;
-      }
-
       try {
-        const res = await fetch("/api/login-check", {
+        const res = await fetch("/api/step6-accept", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            google_sub: googleUserData.sub,
-            google_email: googleUserData.email,
-            google_name: googleUserData.name || "",
-            optional_email: document.getElementById("opt-email").value.trim(),
-            facebook_handle: document.getElementById("opt-facebook").value.trim(),
-            whatsapp_number: document.getElementById("opt-whatsapp").value.trim(),
-            mobile_number: document.getElementById("opt-mobile").value.trim(),
             device_id: getOrCreateDeviceId(),
             network_info: getNetworkFingerprint()
           })
         });
-
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          errEl.textContent = data.error || "Login check failed.";
+          errEl.textContent = data.error || "Could not save your agreement.";
           return;
         }
-
-        if (data.skipForm) {
-          openStep4(data.message || "Welcome back to Step 4!");
-        } else {
-          openFormWizard();
-        }
+        openStep7(data.message || "Step 6 accepted. Welcome to Step 7 (Main Diagnosed).");
       } catch (_) {
-        errEl.textContent = "Could not complete login right now.";
+        errEl.textContent = "Network error while saving Step 6 agreement.";
       }
     });
 
-    const MAX_WORDS_PER_QUESTION = 200;
-    let formData = {
-      sweet_name: "",
-      institution_type: "",
-      institution_category: "",
-      school_section: null,
-      college_section: null,
-      father_name: "",
-      mother_name: "",
-      profile_parent_choice: "",
-      subject_liking: "",
-      finding_us: "",
-      entered_age: "",
-      dob: "",
-      description: ""
-    };
-
-    let currentStepIndex = 0;
-    let isTransitioning = false;
-    let transitionTimer = null;
-
-    function getActiveSteps() {
-      const steps = [
-        {
-          key: "sweet_name",
-          title: "1. What is your sweet name?",
-          type: "text",
-          placeholder: "Type your sweet name...",
-          required: true
-        },
-        {
-          key: "institution_type",
-          title: "2. Which (School / College)?",
-          type: "choice",
-          options: ["School", "College"]
-        }
-      ];
-
-      if (formData.institution_type === "College") {
-        steps.push({
-          key: "institution_category",
-          title: "3. Is your College Government or Private?",
-          type: "choice",
-          options: ["Government College", "Private College"]
-        });
-        steps.push({
-          key: "college_section",
-          title: "4. Does your College have a Section? If so, enter your College Section.",
-          type: "text",
-          placeholder: "e.g., Sec-1, B.Sc-A (or leave blank and tap Next)",
-          required: false
-        });
-      } else {
-        steps.push({
-          key: "institution_category",
-          title: "3. Is your School Government or Private?",
-          type: "choice",
-          options: ["Government School", "Private School"]
-        });
-        steps.push({
-          key: "school_section",
-          title: "4. Does your School have a Section? If so, enter your School Section.",
-          type: "text",
-          placeholder: "e.g., A, B, Rose (or leave blank and tap Next)",
-          required: false
-        });
-      }
-
-      steps.push(
-        {
-          key: "father_name",
-          title: "5a. What is your Father Name?",
-          type: "text",
-          placeholder: "Type your father's name...",
-          required: true
-        },
-        {
-          key: "mother_name",
-          title: "5b. What is your Mother Name?",
-          type: "text",
-          placeholder: "Type your mother's name...",
-          required: true
-        },
-        {
-          key: "profile_parent_choice",
-          title: "5c. Which Parent do you choose to show in your profile?",
-          type: "choice",
-          options: ["Father", "Mother"]
-        },
-        {
-          key: "subject_liking",
-          title: "6. Which Subject is your favourite?",
-          type: "text",
-          placeholder: "e.g., Mathematics, English, Science...",
-          required: true
-        },
-        {
-          key: "finding_us",
-          title: "7. How did you find us?",
-          type: "select",
-          options: [
-            "Friends",
-            "Family",
-            "Teacher",
-            "School",
-            "Google search",
-            "Facebook",
-            "Whatsapp",
-            "YouTube",
-            "ChatGpt",
-            "Gemini",
-            "Meta Ai"
-          ]
-        },
-        {
-          key: "entered_age",
-          title: "8a. What is your sweet age?",
-          type: "number",
-          placeholder: "Enter your age (e.g., 16)",
-          required: true
-        },
-        {
-          key: "dob",
-          title: "8b. What is your Date of Birth?",
-          type: "date",
-          required: true
-        },
-        {
-          key: "description",
-          title: "9. Tell us (max 200 words) what you would like to do after studies",
-          type: "textarea",
-          placeholder: "Write your goal after studies...",
-          required: true
-        }
-      );
-
-      return steps;
-    }
-
-    function countWords(str) {
-      const trimmed = String(str || "").trim();
-      return trimmed ? trimmed.split(/\s+/).length : 0;
-    }
-
-    function enforceWordLimit(rawText) {
-      const tokens = rawText.trim().split(/\s+/).filter(Boolean);
-      if (tokens.length > MAX_WORDS_PER_QUESTION) {
-        return {
-          text: tokens.slice(0, MAX_WORDS_PER_QUESTION).join(" "),
-          count: MAX_WORDS_PER_QUESTION,
-          hitLimit: true
-        };
-      }
-      const finished200 = tokens.length === MAX_WORDS_PER_QUESTION && /\s$/.test(rawText);
-      return {
-        text: rawText,
-        count: tokens.length,
-        hitLimit: finished200
-      };
-    }
-
-    function magicTransition(callback) {
-      if (isTransitioning) {
-        clearTimeout(transitionTimer);
-        isTransitioning = false;
-      }
-      isTransitioning = true;
-      questionStage.classList.remove("magic-in");
-      questionStage.classList.add("magic-out");
-
-      transitionTimer = setTimeout(() => {
-        callback();
-        questionStage.classList.remove("magic-out");
-        questionStage.classList.add("magic-in");
-
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            questionStage.classList.remove("magic-in");
-            isTransitioning = false;
-          });
-        });
-      }, 260);
-    }
-
-    function advanceStep(value) {
-      const steps = getActiveSteps();
-      const step = steps[currentStepIndex];
-      if (!step) return;
-
-      if (step.key === "institution_type") {
-        formData.institution_type = value;
-        if (value === "School") {
-          formData.college_section = null;
-        } else {
-          formData.school_section = null;
-        }
-      } else if (step.key === "school_section" || step.key === "college_section") {
-        formData[step.key] = value ? String(value).trim() : null;
-      } else if (step.key === "entered_age") {
-        formData.entered_age = parseInt(value, 10);
-      } else {
-        formData[step.key] = String(value).trim();
-      }
-
-      const updatedSteps = getActiveSteps();
-      if (currentStepIndex + 1 < updatedSteps.length) {
-        magicTransition(() => {
-          currentStepIndex += 1;
-          renderCurrentStep();
-        });
-      } else {
-        magicTransition(() => {
-          autoSaveAndRunAntifraud();
-        });
-      }
-    }
-
-    function renderCurrentStep() {
-      const steps = getActiveSteps();
-      const step = steps[currentStepIndex];
-      const total = steps.length;
-
-      stepLabel.textContent = `Question ${currentStepIndex + 1} of ${total}`;
-      progressFill.style.width = `${Math.round(((currentStepIndex + 1) / total) * 100)}%`;
-
-      const existingVal = formData[step.key] ?? "";
-
-      if (step.type === "choice") {
-        questionStage.innerHTML = `
-          <div class="q-title">${step.title}</div>
-          <div class="option-grid">
-            ${step.options
-              .map(
-                opt => `<button type="button" class="option-btn" data-val="${escapeHtml(opt)}">${escapeHtml(opt)}</button>`
-              )
-              .join("")}
-          </div>
-          <div class="hint">Tap an option to automatically continue.</div>
-        `;
-
-        questionStage.querySelectorAll(".option-btn").forEach(btn => {
-          btn.addEventListener("click", () => advanceStep(btn.getAttribute("data-val")));
-        });
-        return;
-      }
-
-      if (step.type === "select") {
-        questionStage.innerHTML = `
-          <div class="q-title">${step.title}</div>
-          <select id="step-input">
-            <option value="">-- Choose an option --</option>
-            ${step.options
-              .map(
-                opt =>
-                  `<option value="${escapeHtml(opt)}" ${existingVal === opt ? "selected" : ""}>${escapeHtml(opt)}</option>`
-              )
-              .join("")}
-          </select>
-          <div class="hint">Picking an option auto-advances—or tap Next.</div>
-          <div id="step-error" class="error-text"></div>
-          <div class="action-row">
-            <button type="button" id="step-next-btn" class="next-btn">Next</button>
-          </div>
-        `;
-
-        const sel = document.getElementById("step-input");
-        const errEl = document.getElementById("step-error");
-
-        sel.addEventListener("change", () => {
-          if (sel.value) advanceStep(sel.value);
-        });
-        document.getElementById("step-next-btn").addEventListener("click", () => {
-          if (!sel.value) {
-            errEl.textContent = "Please choose an option.";
-            return;
-          }
-          advanceStep(sel.value);
-        });
-        return;
-      }
-
-      if (step.type === "date") {
-        questionStage.innerHTML = `
-          <div class="q-title">${step.title}</div>
-          <input type="date" id="step-input" value="${escapeHtml(existingVal)}" />
-          <div class="hint">Your age automatically increases +1 every year on your DOB!</div>
-          <div id="step-error" class="error-text"></div>
-          <div class="action-row">
-            <button type="button" id="step-next-btn" class="next-btn">Next</button>
-          </div>
-        `;
-
-        const dateEl = document.getElementById("step-input");
-        const errEl = document.getElementById("step-error");
-
-        dateEl.addEventListener("change", () => {
-          if (dateEl.value) advanceStep(dateEl.value);
-        });
-
-        document.getElementById("step-next-btn").addEventListener("click", () => {
-          if (!dateEl.value) {
-            errEl.textContent = "Please choose your Date of Birth.";
-            return;
-          }
-          advanceStep(dateEl.value);
-        });
-        return;
-      }
-
-      if (step.type === "number") {
-        questionStage.innerHTML = `
-          <div class="q-title">${step.title}</div>
-          <input type="number" id="step-input" min="3" max="120" placeholder="${escapeHtml(step.placeholder)}" value="${escapeHtml(existingVal)}" />
-          <div id="step-error" class="error-text"></div>
-          <div class="action-row">
-            <button type="button" id="step-next-btn" class="next-btn">Next</button>
-          </div>
-        `;
-
-        const numEl = document.getElementById("step-input");
-        const errEl = document.getElementById("step-error");
-
-        const submitNum = () => {
-          const val = parseInt(numEl.value, 10);
-          if (!val || val < 3 || val > 120) {
-            errEl.textContent = "Please enter a valid age.";
-            return;
-          }
-          advanceStep(val);
-        };
-
-        numEl.addEventListener("keydown", e => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            submitNum();
-          }
-        });
-        document.getElementById("step-next-btn").addEventListener("click", submitNum);
-        return;
-      }
-
-      const isTextarea = step.type === "textarea";
-      const inputHtml = isTextarea
-        ? `<textarea id="step-input" placeholder="${escapeHtml(step.placeholder)}">${escapeHtml(existingVal)}</textarea>`
-        : `<input type="text" id="step-input" placeholder="${escapeHtml(step.placeholder)}" value="${escapeHtml(existingVal)}" />`;
-
-      questionStage.innerHTML = `
-        <div class="q-title">${step.title}</div>
-        ${inputHtml}
-        <div class="counter-row">
-          <span id="word-counter">${countWords(existingVal)} / ${MAX_WORDS_PER_QUESTION} words</span>
-          <span>Reaching 200 words auto-advances</span>
-        </div>
-        <div id="step-error" class="error-text"></div>
-        <div class="action-row">
-          <button type="button" id="step-next-btn" class="next-btn">${
-            currentStepIndex === total - 1 ? "Finish" : "Next"
-          }</button>
-        </div>
-      `;
-
-      const inputEl = document.getElementById("step-input");
-      const counterEl = document.getElementById("word-counter");
-      const errEl = document.getElementById("step-error");
-
-      inputEl.addEventListener("input", () => {
-        const res = enforceWordLimit(inputEl.value);
-        if (inputEl.value !== res.text) {
-          inputEl.value = res.text;
-        }
-        counterEl.textContent = `${res.count} / ${MAX_WORDS_PER_QUESTION} words`;
-
-        if (res.hitLimit) {
-          advanceStep(res.text);
-        }
-      });
-
-      const submitText = () => {
-        const val = inputEl.value.trim();
-        if (step.required && !val) {
-          errEl.textContent = "Please enter your answer before clicking Next.";
-          return;
-        }
-        advanceStep(val);
-      };
-
-      if (!isTextarea) {
-        inputEl.addEventListener("keydown", e => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            submitText();
-          }
-        });
-      }
-
-      document.getElementById("step-next-btn").addEventListener("click", submitText);
-    }
-
-    async function autoSaveAndRunAntifraud() {
-      const payload = {
-        ...formData,
-        google_sub: googleUserData?.sub || null,
-        device_id: getOrCreateDeviceId(),
-        network_info: getNetworkFingerprint()
-      };
-
-      formData = {
-        sweet_name: "",
-        institution_type: "",
-        institution_category: "",
-        school_section: null,
-        college_section: null,
-        father_name: "",
-        mother_name: "",
-        profile_parent_choice: "",
-        subject_liking: "",
-        finding_us: "",
-        entered_age: "",
-        dob: "",
-        description: ""
-      };
-
-      hideCard(wizardCard);
-      showCard(antifraudCard);
-
-      const dotsEl = document.getElementById("double-dots");
-      let dotToggle = false;
-      const dotsInterval = setInterval(() => {
-        dotToggle = !dotToggle;
-        dotsEl.textContent = dotToggle ? ".." : "....";
-      }, 350);
-
-      let nextStepMessage = "Step 4 unlocked. Welcome to Learning Path.";
-
+    async function routeBySystemRecognition() {
       try {
-        const res = await fetch("/api/form-u3", {
+        const res = await fetch("/api/system-check", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({
+            device_id: getOrCreateDeviceId(),
+            network_info: getNetworkFingerprint()
+          })
         });
-        const body = await res.json().catch(() => ({}));
-        if (res.status === 409) {
-          nextStepMessage =
-            body.message ||
-            "An account is already registered on this device or IP address.";
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.goToStep7) {
+          openStep7(data.message || "System recognized you. Entering Step 7 (Main Diagnosed).");
+          return;
         }
       } catch (_) {}
 
-      setTimeout(() => {
-        clearInterval(dotsInterval);
-        openStep4(nextStepMessage);
-      }, 5000);
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? "").replace(/[&<>"']/g, m => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-      }[m]));
-    }
-
-    function updateGoogleStatusUi() {
-      const gStatus = document.getElementById("google-status");
-      if (googleUserData && googleUserData.email) {
-        gStatus.innerHTML = `<span class="ok-text">Signed in with Google: <strong>${escapeHtml(googleUserData.email)}</strong></span>`;
-      }
+      startStep6FlowWithPulsingDots();
     }
 
     const totalAnimationMs = ((Math.max(letterIndex - 1, 0) * stepDelay) + animDuration) * 1000;
-    setTimeout(() => {
-      runRealConnectionCheck();
-      updateGoogleStatusUi();
-      showCard(loginCard);
+    setTimeout(async () => {
+      await runRealConnectionCheck();
+      await routeBySystemRecognition();
     }, totalAnimationMs);
   </script>
 
