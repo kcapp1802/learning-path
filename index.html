@@ -1,1 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Learning Path</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #ffffff;
+      padding: 20px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: clamp(1.8rem, 4vw, 3.2rem);
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      line-height: 1.4;
+    }
+
+    .letter {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(-45px);
+      animation: dropIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes dropIn {
+      0% {
+        opacity: 0;
+        transform: translateY(-45px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <h1 id="welcome-text" aria-label="Hello, welcome to Learning Path"></h1>
+
+  <script>
+    const message = "Hello, welcome to Learning Path";
+    const container = document.getElementById("welcome-text");
+
+    const words = message.split(" ");
+    let letterIndex = 0;
+
+    words.forEach((word, wordIdx) => {
+      const wordSpan = document.createElement("span");
+      wordSpan.style.display = "inline-block";
+
+      for (let char of word) {
+        const span = document.createElement("span");
+        span.textContent = char;
+        span.className = "letter";
+        span.style.animationDelay = `${letterIndex * 0.08}s`;
+        wordSpan.appendChild(span);
+        letterIndex++;
+      }
+
+      container.appendChild(wordSpan);
+
+      if (wordIdx < words.length - 1) {
+        const space = document.createTextNode("\u00A0");
+        container.appendChild(space);
+        letterIndex++;
+      }
+    });
+  </script>
+
+</body>
+</html>
