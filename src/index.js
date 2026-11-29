@@ -452,9 +452,19 @@ export default {
 
         const aiResp = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
           messages,
-          max_tokens: 400,
+          max_tokens: 800,
           temperature: 0.7
         });
+
+        const candidateText = Array.isArray(aiResp?.candidates)
+          ? aiResp.candidates
+              .map(cand =>
+                Array.isArray(cand?.content?.parts)
+                  ? cand.content.parts.map(p => p?.text || "").join("")
+                  : cand?.content?.text || cand?.text || ""
+              )
+              .join("")
+          : "";
 
         const outputText = Array.isArray(aiResp?.output)
           ? aiResp.output
@@ -473,13 +483,24 @@ export default {
         const replyText =
           typeof aiResp === "string"
             ? aiResp.trim()
-            : String(aiResp?.response || aiResp?.output_text || outputText || choiceText || aiResp?.text || "").trim();
+            : String(
+                aiResp?.response ||
+                  aiResp?.output_text ||
+                  aiResp?.result?.response ||
+                  candidateText ||
+                  outputText ||
+                  choiceText ||
+                  aiResp?.text ||
+                  ""
+              ).trim();
 
         if (!replyText) {
           return Response.json(
             {
               error: "empty_ai_response",
-              message: "Workers AI returned an empty response."
+              message: `Workers AI (@cf/google/gemma-4-26b-a4b-it) returned an empty response. Keys: ${
+                aiResp && typeof aiResp === "object" ? Object.keys(aiResp).join(", ") : typeof aiResp
+              }`
             },
             { status: 502 }
           );
