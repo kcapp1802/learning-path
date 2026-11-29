@@ -219,12 +219,19 @@ export default {
           "unknown-ip";
         const deviceId = String(body.device_id || "").trim();
         const networkInfo = String(body.network_info || "unknown-network").trim();
+        const googleSub = body.google_sub ? String(body.google_sub).trim() : null;
 
-        const knownLogin = await env.DB.prepare(
-          `SELECT id, terms_accepted FROM user_logins WHERE device_id = ? OR ip_address = ? LIMIT 1`
-        )
-          .bind(deviceId, clientIp)
-          .first();
+        const knownLogin = googleSub
+          ? await env.DB.prepare(
+              `SELECT id, google_email, google_name, terms_accepted FROM user_logins WHERE google_sub = ? OR device_id = ? OR ip_address = ? LIMIT 1`
+            )
+              .bind(googleSub, deviceId, clientIp)
+              .first()
+          : await env.DB.prepare(
+              `SELECT id, google_email, google_name, terms_accepted FROM user_logins WHERE device_id = ? OR ip_address = ? LIMIT 1`
+            )
+              .bind(deviceId, clientIp)
+              .first();
 
         const knownForm = await env.DB.prepare(
           `SELECT id FROM form_u3 WHERE device_id = ? OR ip_address = ? LIMIT 1`
@@ -236,6 +243,8 @@ export default {
           return Response.json({
             recognized: true,
             goToStep7: true,
+            google_email: knownLogin?.google_email || null,
+            google_name: knownLogin?.google_name || null,
             message: "System recognized your device/connection. Jumping directly to Step 7 (Main Diagnosed)."
           });
         }
@@ -311,6 +320,58 @@ export default {
       } catch (err) {
         return Response.json(
           { error: "Failed to save Step 6 acceptance", details: err.message },
+          { status: 500 }
+        );
+      }
+    }
+
+    // Live server & personal info context for Nugr AI
+    if (url.pathname === "/api/nugr-context" && request.method === "POST") {
+      try {
+        const body = await request.json().catch(() => ({}));
+        const clientIp =
+          request.headers.get("CF-Connecting-IP") ||
+          request.headers.get("X-Forwarded-For") ||
+          "unknown-ip";
+        const deviceId = String(body.device_id || "").trim();
+        const googleSub = body.google_sub ? String(body.google_sub).trim() : null;
+
+        const loginRow = googleSub
+          ? await env.DB.prepare(
+              `SELECT google_email, google_name, optional_email, facebook_handle, whatsapp_number, mobile_number, device_id, ip_address, network_info, google_locked, terms_accepted, form_completed, created_at
+               FROM user_logins WHERE google_sub = ? OR device_id = ? OR ip_address = ? LIMIT 1`
+            )
+              .bind(googleSub, deviceId, clientIp)
+              .first()
+          : await env.DB.prepare(
+              `SELECT google_email, google_name, optional_email, facebook_handle, whatsapp_number, mobile_number, device_id, ip_address, network_info, google_locked, terms_accepted, form_completed, created_at
+               FROM user_logins WHERE device_id = ? OR ip_address = ? LIMIT 1`
+            )
+              .bind(deviceId, clientIp)
+              .first();
+
+        const formRow = await env.DB.prepare(
+          `SELECT sweet_name, institution_type, institution_category, school_section, college_section, father_name, mother_name, profile_parent_choice, subject_liking, finding_us, entered_age, dob, description, created_at
+           FROM form_u3 WHERE device_id = ? OR ip_address = ? LIMIT 1`
+        )
+          .bind(deviceId, clientIp)
+          .first();
+
+        return Response.json({
+          liveServer: {
+            ipAddress: clientIp,
+            deviceId,
+            matchedLoginRecord: Boolean(loginRow),
+            matchedFormRecord: Boolean(formRow)
+          },
+          personalInfo: {
+            login: loginRow || null,
+            profileForm: formRow || null
+          }
+        });
+      } catch (err) {
+        return Response.json(
+          { error: "Failed to load Nugr live context", details: err.message },
           { status: 500 }
         );
       }
