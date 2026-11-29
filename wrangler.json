@@ -1,1 +1,17 @@
 
+{
+  "name": "learning-path",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-29",
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "learning-path-db",
+      "database_id": "PASTE_YOUR_D1_DATABASE_ID_HERE"
+    }
+  ]
+}
