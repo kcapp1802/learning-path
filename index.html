@@ -156,7 +156,7 @@
     .next-btn {
       background: linear-gradient(135deg, #0ea5e9, #2563eb);
       color: #ffffff;
-      min-width: 130px;
+      min-width: 110px;
     }
 
     .next-btn:hover { opacity: 0.94; }
@@ -330,7 +330,7 @@
     }
 
     .nugr-messages {
-      max-height: 240px;
+      max-height: 260px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -357,6 +357,22 @@
     .nugr-msg.bot {
       background: rgba(51, 65, 85, 0.75);
       align-self: flex-start;
+    }
+
+    .pub-msg {
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      background: rgba(51, 65, 85, 0.75);
+      align-self: stretch;
+    }
+
+    .pub-meta {
+      font-size: 0.75rem;
+      color: #93c5fd;
+      font-weight: 700;
+      margin-bottom: 3px;
     }
 
     .nugr-input-row {
@@ -523,7 +539,14 @@
     <!-- Public Chat View -->
     <div id="panel-public-chat" class="dash-panel" style="display:none;">
       <h3>Public Chat</h3>
-      <p class="step7-sub">Public Chat channel is ready on Step 7.</p>
+      <div id="public-chat-messages" class="nugr-messages">
+        <div class="step7-sub">Loading public messages...</div>
+      </div>
+      <div class="nugr-input-row">
+        <input type="text" id="public-chat-input" placeholder="Send a message to Public Chat..." />
+        <button type="button" id="public-chat-send-btn" class="next-btn">Send</button>
+      </div>
+      <div id="public-chat-error" class="error-text"></div>
     </div>
 
     <!-- Nugr AI Chat View -->
@@ -556,6 +579,7 @@
     let googleUserData = null;
     let latestConnSummary = null;
     let liveNugrServerData = null;
+    let publicChatPollTimer = null;
     const nugrChatHistory = [];
 
     function getOrCreateDeviceId() {
@@ -755,6 +779,41 @@
       }
     }
 
+    function renderPublicChatMessages(messages) {
+      const box = document.getElementById("public-chat-messages");
+      if (!box) return;
+      if (!Array.isArray(messages) || messages.length === 0) {
+        box.innerHTML = `<div class="step7-sub">No messages yet. Start the conversation below!</div>`;
+        return;
+      }
+      box.innerHTML = messages
+        .map(
+          m => `
+          <div class="pub-msg">
+            <div class="pub-meta">${escapeHtml(m.sender || "Member")}</div>
+            <div>${escapeHtml(m.message || "")}</div>
+          </div>`
+        )
+        .join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function loadPublicChatMessages() {
+      const errEl = document.getElementById("public-chat-error");
+      try {
+        const res = await fetch("/api/public-chat", { cache: "no-store" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (errEl) errEl.textContent = data.message || "Could not load public chat.";
+          return;
+        }
+        if (errEl) errEl.textContent = "";
+        renderPublicChatMessages(data.messages || []);
+      } catch (err) {
+        if (errEl) errEl.textContent = `Network error: ${err.message}`;
+      }
+    }
+
     function setActiveDashboardPanel(panelId, navBtnId) {
       ["panel-profile", "panel-search", "panel-games", "panel-public-chat", "panel-nugr"].forEach(id => {
         const el = document.getElementById(id);
@@ -764,6 +823,16 @@
         const btn = document.getElementById(id);
         if (btn) btn.classList.toggle("active", id === navBtnId);
       });
+
+      if (panelId === "panel-public-chat") {
+        loadPublicChatMessages();
+        if (!publicChatPollTimer) {
+          publicChatPollTimer = setInterval(loadPublicChatMessages, 6000);
+        }
+      } else if (publicChatPollTimer) {
+        clearInterval(publicChatPollTimer);
+        publicChatPollTimer = null;
+      }
     }
 
     async function refreshNugrLiveContext() {
@@ -886,6 +955,44 @@
       refreshNugrLiveContext();
     });
 
+    document.getElementById("public-chat-send-btn").addEventListener("click", async () => {
+      const inp = document.getElementById("public-chat-input");
+      const errEl = document.getElementById("public-chat-error");
+      const text = inp.value.trim();
+      if (!text) return;
+      errEl.textContent = "";
+      inp.value = "";
+
+      const senderName =
+        liveNugrServerData?.personalInfo?.profileForm?.sweet_name ||
+        googleUserData?.name ||
+        googleUserData?.email ||
+        "Member";
+
+      try {
+        const res = await fetch("/api/public-chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sender: senderName, message: text })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          errEl.textContent = data.message || data.error || "Could not send message.";
+          return;
+        }
+        renderPublicChatMessages(data.messages || []);
+      } catch (err) {
+        errEl.textContent = `Network error sending message: ${err.message}`;
+      }
+    });
+
+    document.getElementById("public-chat-input").addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        document.getElementById("public-chat-send-btn").click();
+      }
+    });
+
     document.getElementById("dash-search-input").addEventListener("input", e => {
       const q = e.target.value.trim().toLowerCase();
       const out = document.getElementById("dash-search-results");
@@ -912,7 +1019,6 @@
     }
 
     async function askNugr(questionText) {
-      await refreshNugrLiveContext();
       nugrChatHistory.push({ role: "user", content: questionText });
 
       try {
