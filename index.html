@@ -49,7 +49,7 @@
     #profile-preview {
       opacity: 0;
       transform: translateY(14px);
-      transition: opacity 0.4s ease, transform 0.4s ease;
+      transition: opacity 0.35s ease, transform 0.35s ease;
       background: rgba(15, 23, 42, 0.82);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 18px;
@@ -145,20 +145,20 @@
     }
 
     #question-stage {
-      transition: opacity 0.32s ease, transform 0.32s ease;
+      transition: opacity 0.28s ease, transform 0.28s ease;
       opacity: 1;
       transform: translateY(0);
     }
 
     #question-stage.magic-out {
       opacity: 0;
-      transform: translateY(-14px) scale(0.98);
+      transform: translateY(-12px) scale(0.98);
       pointer-events: none;
     }
 
     #question-stage.magic-in {
       opacity: 0;
-      transform: translateY(14px) scale(0.98);
+      transform: translateY(12px) scale(0.98);
     }
 
     .q-title {
@@ -338,11 +338,14 @@
     <div id="profile-details" class="profile-grid"></div>
     <div id="sync-status" class="sync-status"></div>
     <div class="action-row" style="justify-content: flex-start;">
-      <button type="button" id="edit-form-btn" class="secondary-btn">Edit / Fill Again</button>
+      <button type="button" id="edit-form-btn" class="secondary-btn">Fill Again</button>
     </div>
   </section>
 
   <script>
+    // Clear old saved browser preview so every visit starts fresh
+    localStorage.removeItem("learning_path_form_u3");
+
     const message = "Hello, welcome to Learning Path";
     const container = document.getElementById("welcome-text");
     const statusBox = document.getElementById("status-box");
@@ -478,6 +481,7 @@
 
     let currentStepIndex = 0;
     let isTransitioning = false;
+    let transitionTimer = null;
 
     function getActiveSteps() {
       const steps = [
@@ -620,11 +624,15 @@
     }
 
     function magicTransition(callback) {
-      if (isTransitioning) return;
+      if (isTransitioning) {
+        clearTimeout(transitionTimer);
+        isTransitioning = false;
+      }
       isTransitioning = true;
+      questionStage.classList.remove("magic-in");
       questionStage.classList.add("magic-out");
 
-      setTimeout(() => {
+      transitionTimer = setTimeout(() => {
         callback();
         questionStage.classList.remove("magic-out");
         questionStage.classList.add("magic-in");
@@ -635,12 +643,13 @@
             isTransitioning = false;
           });
         });
-      }, 310);
+      }, 260);
     }
 
     function advanceStep(value) {
       const steps = getActiveSteps();
       const step = steps[currentStepIndex];
+      if (!step) return;
 
       if (step.key === "institution_type") {
         formData.institution_type = value;
@@ -711,14 +720,28 @@
               )
               .join("")}
           </select>
-          <div class="hint">Select an option to automatically move to the next question.</div>
+          <div class="hint">Picking an option auto-advances—or tap Next.</div>
+          <div id="step-error" class="error-text"></div>
+          <div class="action-row">
+            <button type="button" id="step-next-btn" class="next-btn">Next</button>
+          </div>
         `;
 
         const sel = document.getElementById("step-input");
-        sel.focus();
+        const errEl = document.getElementById("step-error");
+
+        const goNextSelect = () => {
+          if (!sel.value) {
+            errEl.textContent = "Please choose an option.";
+            return;
+          }
+          advanceStep(sel.value);
+        };
+
         sel.addEventListener("change", () => {
           if (sel.value) advanceStep(sel.value);
         });
+        document.getElementById("step-next-btn").addEventListener("click", goNextSelect);
         return;
       }
 
@@ -726,7 +749,7 @@
         questionStage.innerHTML = `
           <div class="q-title">${step.title}</div>
           <input type="date" id="step-input" value="${escapeHtml(existingVal)}" />
-          <div id="dob-hint" class="hint">Your age automatically increases +1 every year on your DOB!</div>
+          <div class="hint">Your age automatically increases +1 every year on your DOB!</div>
           <div id="step-error" class="error-text"></div>
           <div class="action-row">
             <button type="button" id="step-next-btn" class="next-btn">Next</button>
@@ -735,12 +758,9 @@
 
         const dateEl = document.getElementById("step-input");
         const errEl = document.getElementById("step-error");
-        dateEl.focus();
 
         dateEl.addEventListener("change", () => {
-          if (dateEl.value) {
-            advanceStep(dateEl.value);
-          }
+          if (dateEl.value) advanceStep(dateEl.value);
         });
 
         document.getElementById("step-next-btn").addEventListener("click", () => {
@@ -765,7 +785,6 @@
 
         const numEl = document.getElementById("step-input");
         const errEl = document.getElementById("step-error");
-        numEl.focus();
 
         const submitNum = () => {
           const val = parseInt(numEl.value, 10);
@@ -809,7 +828,6 @@
       const inputEl = document.getElementById("step-input");
       const counterEl = document.getElementById("word-counter");
       const errEl = document.getElementById("step-error");
-      inputEl.focus();
 
       inputEl.addEventListener("input", () => {
         const res = enforceWordLimit(inputEl.value);
@@ -870,7 +888,6 @@
     }
 
     async function finishAndSaveForm() {
-      localStorage.setItem("learning_path_form_u3", JSON.stringify(formData));
       renderProfile(formData, "Saving to Cloudflare D1...");
 
       try {
@@ -883,10 +900,10 @@
         if (res.ok) {
           syncEl.textContent = "Saved permanently to Cloudflare D1!";
         } else {
-          syncEl.textContent = "Saved on device (D1 returned status " + res.status + ").";
+          syncEl.textContent = "D1 returned status " + res.status + ".";
         }
       } catch (_) {
-        document.getElementById("sync-status").textContent = "Saved on device.";
+        document.getElementById("sync-status").textContent = "Could not reach /api/form-u3.";
       }
     }
 
@@ -945,6 +962,22 @@
 
     document.getElementById("edit-form-btn").addEventListener("click", () => {
       currentStepIndex = 0;
+      isTransitioning = false;
+      formData = {
+        sweet_name: "",
+        institution_type: "",
+        institution_category: "",
+        school_section: null,
+        college_section: null,
+        father_name: "",
+        mother_name: "",
+        profile_parent_choice: "",
+        subject_liking: "",
+        finding_us: "",
+        entered_age: "",
+        dob: "",
+        description: ""
+      };
       profilePreview.classList.remove("visible");
       profilePreview.style.display = "none";
       wizardCard.style.display = "block";
@@ -952,23 +985,12 @@
       requestAnimationFrame(() => wizardCard.classList.add("visible"));
     });
 
-    const savedLocal = localStorage.getItem("learning_path_form_u3");
-    if (savedLocal) {
-      try {
-        formData = { ...formData, ...JSON.parse(savedLocal) };
-        profilePreview.style.display = "block";
-        renderProfile(formData);
-      } catch (_) {}
-    }
-
     const totalAnimationMs = ((Math.max(letterIndex - 1, 0) * stepDelay) + animDuration) * 1000;
     setTimeout(() => {
       runRealConnectionCheck();
-      if (!savedLocal) {
-        wizardCard.style.display = "block";
-        renderCurrentStep();
-        requestAnimationFrame(() => wizardCard.classList.add("visible"));
-      }
+      wizardCard.style.display = "block";
+      renderCurrentStep();
+      requestAnimationFrame(() => wizardCard.classList.add("visible"));
     }, totalAnimationMs);
   </script>
 
