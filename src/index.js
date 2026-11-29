@@ -377,11 +377,12 @@ export default {
       }
     }
 
-    // Strict Nugr AI chat: answer ONLY what is asked using live D1 & browser context
+    // Conversational Nugr AI chat: talks & reacts naturally like a human AI, with live D1 + browser context
     if (url.pathname === "/api/nugr-chat" && request.method === "POST") {
       try {
         const body = await request.json().catch(() => ({}));
         const question = String(body.question || "").trim();
+        const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
         const clientIp =
           request.headers.get("CF-Connecting-IP") ||
           request.headers.get("X-Forwarded-For") ||
@@ -416,6 +417,7 @@ export default {
           .first();
 
         const liveContext = {
+          currentStep: "Step 7 — Main Diagnosed",
           ipAddress: clientIp,
           deviceId,
           browserContext,
@@ -425,20 +427,25 @@ export default {
 
         if (env.AI && typeof env.AI.run === "function") {
           try {
-            const aiResp = await env.AI.run("@cf/meta/llama-3.2-3b-instruct", {
-              max_tokens: 140,
-              temperature: 0.1,
-              messages: [
-                {
-                  role: "system",
-                  content:
-                    "You are Nugr inside Learning Path. Answer ONLY the exact question asked. Never include extra details, summaries, stats, or unsolicited explanations. If the answer is not in Live Context, reply only: Not found in live data."
-                },
-                {
-                  role: "user",
-                  content: `Live Context:\n${JSON.stringify(liveContext)}\n\nQuestion:\n${question}`
-                }
-              ]
+            const messages = [
+              {
+                role: "system",
+                content:
+                  `You are Nugr, a friendly, smart, conversational AI assistant living inside Learning Path on Step 7 (Main Diagnosed). Talk and react naturally like a helpful human AI assistant—chat back on greetings like "hi" or "how are you", answer general questions, help with steps/problems in the app, and use Live Context whenever asked about the user's personal info, IP, device, connection, or saved profile. Keep replies clear, warm, and focused on what the user asked.\n\nLive Context:\n${JSON.stringify(liveContext)}`
+              },
+              ...history
+                .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+                .map(m => ({ role: m.role, content: m.content.slice(0, 600) })),
+              {
+                role: "user",
+                content: question
+              }
+            ];
+
+            const aiResp = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
+              messages,
+              max_tokens: 300,
+              temperature: 0.7
             });
 
             const aiText = aiResp?.response ? String(aiResp.response).trim() : "";
@@ -446,45 +453,50 @@ export default {
               return Response.json({ reply: aiText, source: "workers-ai" });
             }
           } catch (_) {
-            // Fall through to targeted field lookup below
+            // Fall through to natural conversational fallback below
           }
         }
 
         const q = question.toLowerCase();
+        if (/^(hi|hello|hey|yo|sup|good morning|good afternoon|good evening)\b/i.test(q)) {
+          const name = formRow?.sweet_name || loginRow?.google_name;
+          return Response.json({
+            reply: name
+              ? `Hey ${name}! Good to see you on Step 7. How can I help you today?`
+              : "Hey there! I'm Nugr. How can I help you today?",
+            source: "chat-fallback"
+          });
+        }
+        if (q.includes("how are you")) {
+          return Response.json({
+            reply: "I'm doing great, thanks for asking! What's on your mind?",
+            source: "chat-fallback"
+          });
+        }
         if (q.includes("ip")) {
-          return Response.json({ reply: clientIp, source: "d1-strict" });
+          return Response.json({ reply: `Your current IP address is ${clientIp}.`, source: "chat-fallback" });
         }
         if (q.includes("device")) {
-          return Response.json({ reply: deviceId || "Not found in live data.", source: "d1-strict" });
+          return Response.json({ reply: `Your device ID is ${deviceId || "unavailable"}.`, source: "chat-fallback" });
         }
         if (q.includes("email") || q.includes("google")) {
+          const em = loginRow?.google_email || browserContext?.googleEmail;
           return Response.json({
-            reply: loginRow?.google_email || browserContext?.googleEmail || "Not found in live data.",
-            source: "d1-strict"
+            reply: em ? `You're signed in with ${em}.` : "No Google email is linked to your session right now.",
+            source: "chat-fallback"
           });
         }
         if (q.includes("name")) {
+          const nm = formRow?.sweet_name || loginRow?.google_name;
           return Response.json({
-            reply: formRow?.sweet_name || loginRow?.google_name || "Not found in live data.",
-            source: "d1-strict"
-          });
-        }
-        if (q.includes("age")) {
-          return Response.json({
-            reply: formRow?.entered_age ? String(formRow.entered_age) : "Not found in live data.",
-            source: "d1-strict"
-          });
-        }
-        if (q.includes("dob") || q.includes("birth")) {
-          return Response.json({
-            reply: formRow?.dob || "Not found in live data.",
-            source: "d1-strict"
+            reply: nm ? `Your saved name is ${nm}.` : "I don't see a saved name on your profile yet.",
+            source: "chat-fallback"
           });
         }
 
         return Response.json({
-          reply: "Not found in live data.",
-          source: "d1-strict"
+          reply: "I'm here and listening! Ask me anything or let me know if you want help with a step or your account info.",
+          source: "chat-fallback"
         });
       } catch (err) {
         return Response.json(
