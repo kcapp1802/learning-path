@@ -5,6 +5,35 @@ export default {
     if (url.pathname === "/api/form-u3" && request.method === "POST") {
       try {
         const data = await request.json();
+        const clientIp =
+          request.headers.get("CF-Connecting-IP") ||
+          request.headers.get("X-Forwarded-For") ||
+          "unknown-ip";
+
+        const deviceId = String(data.device_id || "").trim();
+        const networkInfo = String(data.network_info || "unknown-network").trim();
+
+        if (!deviceId) {
+          return Response.json({ error: "Missing device_id" }, { status: 400 });
+        }
+
+        // Anti-fraud check: same device, same IP, or same network
+        const existing = await env.DB.prepare(
+          `SELECT id FROM form_u3 WHERE device_id = ? OR ip_address = ? OR network_info = ? LIMIT 1`
+        )
+          .bind(deviceId, clientIp, networkInfo)
+          .first();
+
+        if (existing) {
+          return Response.json(
+            {
+              error: "duplicate_account",
+              message:
+                "An account is already registered on this device, IP address, or network. Multiple accounts are not allowed."
+            },
+            { status: 409 }
+          );
+        }
 
         const requiredFields = [
           "sweet_name",
@@ -21,24 +50,32 @@ export default {
         ];
 
         for (const field of requiredFields) {
-          if (data[field] === undefined || data[field] === null || String(data[field]).trim() === "") {
+          if (
+            data[field] === undefined ||
+            data[field] === null ||
+            String(data[field]).trim() === ""
+          ) {
             return Response.json({ error: `Missing field: ${field}` }, { status: 400 });
           }
         }
 
         const wordCount = String(data.description).trim().split(/\s+/).filter(Boolean).length;
-        if (wordCount > 2000) {
-          return Response.json({ error: "Description exceeds 2000 words" }, { status: 400 });
+        if (wordCount > 200) {
+          return Response.json({ error: "Description exceeds 200 words" }, { status: 400 });
         }
 
         const schoolSection =
           data.institution_type === "School"
-            ? (data.school_section ? String(data.school_section).trim() : null)
+            ? data.school_section
+              ? String(data.school_section).trim()
+              : null
             : null;
 
         const collegeSection =
           data.institution_type === "College"
-            ? (data.college_section ? String(data.college_section).trim() : null)
+            ? data.college_section
+              ? String(data.college_section).trim()
+              : null
             : null;
 
         const result = await env.DB.prepare(
@@ -55,8 +92,11 @@ export default {
             finding_us,
             entered_age,
             dob,
-            description
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            description,
+            device_id,
+            ip_address,
+            network_info
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         )
           .bind(
             String(data.sweet_name).trim(),
@@ -71,7 +111,10 @@ export default {
             String(data.finding_us).trim(),
             Number(data.entered_age),
             String(data.dob).trim(),
-            String(data.description).trim()
+            String(data.description).trim(),
+            deviceId,
+            clientIp,
+            networkInfo
           )
           .run();
 
@@ -80,6 +123,17 @@ export default {
           { status: 201 }
         );
       } catch (err) {
+        const msg = String(err.message || "");
+        if (msg.includes("UNIQUE constraint failed")) {
+          return Response.json(
+            {
+              error: "duplicate_account",
+              message:
+                "An account is already registered on this device, IP address, or network."
+            },
+            { status: 409 }
+          );
+        }
         return Response.json(
           { error: "Failed to save to D1", details: err.message },
           { status: 500 }
@@ -87,7 +141,6 @@ export default {
       }
     }
 
-    // Serve static files (index.html, etc.) for all other routes
     if (env.ASSETS) {
       return env.ASSETS.fetch(request);
     }
