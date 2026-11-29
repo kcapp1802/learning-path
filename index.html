@@ -46,7 +46,8 @@
 
     #status-box,
     #wizard-card,
-    #complete-card {
+    #antifraud-card,
+    #step4-card {
       opacity: 0;
       transform: translateY(14px);
       transition: opacity 0.35s ease, transform 0.35s ease;
@@ -61,7 +62,8 @@
 
     #status-box.visible,
     #wizard-card.visible,
-    #complete-card.visible {
+    #antifraud-card.visible,
+    #step4-card.visible {
       opacity: 1;
       transform: translateY(0);
     }
@@ -99,9 +101,7 @@
     }
 
     .recheck-btn,
-    .next-btn,
-    .secondary-btn,
-    .continue-btn {
+    .next-btn {
       padding: 11px 20px;
       border-radius: 10px;
       font-size: 0.95rem;
@@ -247,15 +247,6 @@
       margin-top: 16px;
     }
 
-    .footer-actions {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-top: 20px;
-      flex-wrap: wrap;
-    }
-
     .next-btn {
       background: linear-gradient(135deg, #0ea5e9, #2563eb);
       color: #ffffff;
@@ -264,24 +255,32 @@
 
     .next-btn:hover { opacity: 0.94; }
 
-    .secondary-btn {
-      background: rgba(255, 255, 255, 0.1);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-    }
-
-    .continue-btn {
-      background: linear-gradient(135deg, #22c55e, #16a34a);
-      color: #052e16;
-      font-weight: 700;
-    }
-
-    .continue-btn:hover { opacity: 0.94; }
-
     .error-text {
       color: #f87171;
       font-size: 0.86rem;
       margin-top: 8px;
+    }
+
+    /* Anti-fraud screen */
+    #antifraud-card {
+      text-align: center;
+    }
+
+    .antifraud-msg {
+      font-size: 1.08rem;
+      font-weight: 600;
+      color: #f8fafc;
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+
+    .double-dots {
+      display: inline-block;
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: #38bdf8;
+      min-height: 36px;
     }
 
     .form-title {
@@ -291,21 +290,10 @@
       color: #f8fafc;
     }
 
-    .birthday-banner {
-      background: linear-gradient(135deg, rgba(234, 179, 8, 0.22), rgba(34, 197, 94, 0.22));
-      border: 1px solid #facc15;
-      color: #fef08a;
-      padding: 12px 14px;
-      border-radius: 12px;
-      font-weight: 700;
-      margin-bottom: 14px;
-      text-align: center;
-    }
-
-    .sync-status {
-      font-size: 0.92rem;
-      color: #86efac;
-      margin-top: 8px;
+    .step4-sub {
+      font-size: 0.95rem;
+      color: #cbd5e1;
+      line-height: 1.5;
     }
   </style>
 </head>
@@ -329,19 +317,48 @@
     <div id="question-stage"></div>
   </section>
 
-  <!-- Completion Screen: Hides all entered personal details -->
-  <section id="complete-card" style="display:none;" aria-label="Form Completed">
-    <div id="birthday-greeting"></div>
-    <h2 class="form-title">Form U3 Completed</h2>
-    <div id="sync-status" class="sync-status">Saving to Cloudflare D1...</div>
-    <div class="footer-actions">
-      <button type="button" id="edit-form-btn" class="secondary-btn">Edit / Fill Again</button>
-      <button type="button" id="continue-btn" class="continue-btn">Continue</button>
-    </div>
+  <!-- Anti-fraud 5-second screen (continuous .. dots, no timer) -->
+  <section id="antifraud-card" style="display:none;" aria-live="polite">
+    <div class="antifraud-msg">wait....we need to save you information for antifraud just a moment</div>
+    <div id="double-dots" class="double-dots">..</div>
+  </section>
+
+  <!-- Step 4 Screen -->
+  <section id="step4-card" style="display:none;" aria-label="Step 4">
+    <h2 class="form-title">Step 4 — Learning Path</h2>
+    <p id="step4-message" class="step4-sub">Welcome to Step 4.</p>
   </section>
 
   <script>
-    localStorage.removeItem("learning_path_form_u3");
+    const DEVICE_STORAGE_KEY = "lp_device_id";
+    let cachedDeviceId = null;
+
+    function getOrCreateDeviceId() {
+      if (cachedDeviceId) return cachedDeviceId;
+      try {
+        let id = localStorage.getItem(DEVICE_STORAGE_KEY);
+        if (!id) {
+          id =
+            typeof crypto !== "undefined" && crypto.randomUUID
+              ? crypto.randomUUID()
+              : "dev-" + Math.random().toString(36).slice(2) + "-" + Date.now().toString(36);
+          localStorage.setItem(DEVICE_STORAGE_KEY, id);
+        }
+        cachedDeviceId = id;
+        return id;
+      } catch (_) {
+        cachedDeviceId = "dev-session-" + Math.random().toString(36).slice(2);
+        return cachedDeviceId;
+      }
+    }
+
+    function getNetworkFingerprint() {
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      const typePart = conn && conn.type ? conn.type : "unknown-type";
+      const effPart = conn && conn.effectiveType ? conn.effectiveType : "unknown-eff";
+      const onlinePart = navigator.onLine ? "online" : "offline";
+      return `${onlinePart}|${typePart}|${effPart}`;
+    }
 
     const message = "Hello, welcome to Learning Path";
     const container = document.getElementById("welcome-text");
@@ -352,7 +369,8 @@
     const questionStage = document.getElementById("question-stage");
     const stepLabel = document.getElementById("step-label");
     const progressFill = document.getElementById("progress-fill");
-    const completeCard = document.getElementById("complete-card");
+    const antifraudCard = document.getElementById("antifraud-card");
+    const step4Card = document.getElementById("step4-card");
 
     const words = message.split(" ");
     let letterIndex = 0;
@@ -671,7 +689,7 @@
         });
       } else {
         magicTransition(() => {
-          finishAndSaveForm();
+          autoSaveAndRunAntifraud();
         });
       }
     }
@@ -817,7 +835,7 @@
         <div id="step-error" class="error-text"></div>
         <div class="action-row">
           <button type="button" id="step-next-btn" class="next-btn">${
-            currentStepIndex === total - 1 ? "Finish & Save" : "Next"
+            currentStepIndex === total - 1 ? "Finish" : "Next"
           }</button>
         </div>
       `;
@@ -859,19 +877,14 @@
       document.getElementById("step-next-btn").addEventListener("click", submitText);
     }
 
-    function isBirthdayToday(dobString, refDate = new Date()) {
-      if (!dobString) return false;
-      const parts = dobString.split("-");
-      if (parts.length !== 3) return false;
-      const birthMonth = parseInt(parts[1], 10);
-      const birthDay = parseInt(parts[2], 10);
-      return refDate.getMonth() + 1 === birthMonth && refDate.getDate() === birthDay;
-    }
+    async function autoSaveAndRunAntifraud() {
+      const payload = {
+        ...formData,
+        device_id: getOrCreateDeviceId(),
+        network_info: getNetworkFingerprint()
+      };
 
-    async function finishAndSaveForm() {
-      const payloadToSend = { ...formData };
-
-      // Wipe in-memory details immediately so submitted details are not shown
+      // Clear local form state immediately
       formData = {
         sweet_name: "",
         institution_type: "",
@@ -888,31 +901,43 @@
         description: ""
       };
 
-      document.getElementById("birthday-greeting").innerHTML = isBirthdayToday(payloadToSend.dob)
-        ? `<div class="birthday-banner">Happy Birthday from Learning Path team! 🎉</div>`
-        : "";
-
-      document.getElementById("sync-status").textContent = "Saving to Cloudflare D1...";
       wizardCard.classList.remove("visible");
       wizardCard.style.display = "none";
-      completeCard.style.display = "block";
-      requestAnimationFrame(() => completeCard.classList.add("visible"));
+      antifraudCard.style.display = "block";
+      requestAnimationFrame(() => antifraudCard.classList.add("visible"));
+
+      const dotsEl = document.getElementById("double-dots");
+      let dotToggle = false;
+      const dotsInterval = setInterval(() => {
+        dotToggle = !dotToggle;
+        dotsEl.textContent = dotToggle ? ".." : "....";
+      }, 350);
+
+      let nextStepMessage = "Step 4 unlocked. Welcome to Learning Path.";
 
       try {
         const res = await fetch("/api/form-u3", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payloadToSend)
+          body: JSON.stringify(payload)
         });
-        const syncEl = document.getElementById("sync-status");
-        if (res.ok) {
-          syncEl.textContent = "Saved permanently to Cloudflare D1!";
-        } else {
-          syncEl.textContent = "D1 returned status " + res.status + ".";
+        const body = await res.json().catch(() => ({}));
+        if (res.status === 409) {
+          nextStepMessage =
+            body.message ||
+            "An account is already registered on this device, IP address, or network.";
         }
-      } catch (_) {
-        document.getElementById("sync-status").textContent = "Could not reach /api/form-u3.";
-      }
+      } catch (_) {}
+
+      setTimeout(() => {
+        clearInterval(dotsInterval);
+        antifraudCard.classList.remove("visible");
+        antifraudCard.style.display = "none";
+
+        document.getElementById("step4-message").textContent = nextStepMessage;
+        step4Card.style.display = "block";
+        requestAnimationFrame(() => step4Card.classList.add("visible"));
+      }, 5000);
     }
 
     function escapeHtml(str) {
@@ -924,21 +949,6 @@
         "'": "&#39;"
       }[m]));
     }
-
-    document.getElementById("edit-form-btn").addEventListener("click", () => {
-      currentStepIndex = 0;
-      isTransitioning = false;
-      completeCard.classList.remove("visible");
-      completeCard.style.display = "none";
-      wizardCard.style.display = "block";
-      renderCurrentStep();
-      requestAnimationFrame(() => wizardCard.classList.add("visible"));
-    });
-
-    document.getElementById("continue-btn").addEventListener("click", () => {
-      document.getElementById("sync-status").textContent =
-        "Saved permanently to Cloudflare D1! Ready for the next section of Learning Path.";
-    });
 
     const totalAnimationMs = ((Math.max(letterIndex - 1, 0) * stepDelay) + animDuration) * 1000;
     setTimeout(() => {
