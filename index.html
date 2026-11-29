@@ -103,8 +103,7 @@
     }
 
     .recheck-btn,
-    .next-btn,
-    .secondary-btn {
+    .next-btn {
       padding: 11px 20px;
       border-radius: 10px;
       font-size: 0.95rem;
@@ -207,14 +206,6 @@
     }
 
     .next-btn:hover { opacity: 0.94; }
-
-    .secondary-btn {
-      background: rgba(255, 255, 255, 0.1);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-    }
-
-    .secondary-btn:hover { background: rgba(255, 255, 255, 0.18); }
 
     .progress-bar-wrap {
       width: 100%;
@@ -337,11 +328,11 @@
     <div id="result-area"></div>
   </div>
 
-  <!-- Step 4 Login First -->
-  <section id="login-card" style="display:none;" aria-label="Step 4 Login">
+  <!-- Login Card: Only Google login required -->
+  <section id="login-card" style="display:none;" aria-label="Google Login">
     <h2 class="form-title">Login to Learning Path</h2>
     <p class="hint">
-      Google login is required. Email, Facebook, and WhatsApp are optional. Mobile number with Gmail OTP is required to finish login.
+      Only Google login is required. Email, Facebook, WhatsApp, and mobile number are optional.
     </p>
 
     <div class="action-row" style="justify-content: flex-start;">
@@ -365,20 +356,12 @@
     </div>
 
     <div class="field-group">
-      <label class="field-label" for="mobile-number-input">Mobile Number (Required to Login)</label>
-      <input type="text" id="mobile-number-input" placeholder="Enter your mobile number" />
-      <div class="action-row" style="justify-content: flex-start;">
-        <button type="button" id="send-otp-btn" class="secondary-btn">Send OTP to Gmail</button>
-      </div>
-      <div id="otp-sent-msg" class="ok-text"></div>
+      <label class="field-label" for="opt-mobile">Mobile Number (Optional)</label>
+      <input type="text" id="opt-mobile" placeholder="Optional mobile number" />
     </div>
 
-    <div id="otp-verify-box" class="field-group" style="display:none;">
-      <label class="field-label" for="mobile-otp-input">Enter OTP Sent to Your Gmail</label>
-      <input type="text" id="mobile-otp-input" placeholder="Enter one-time code (e.g., LP-104829)" />
-      <div class="action-row">
-        <button type="button" id="verify-login-btn" class="next-btn">Verify Mobile & Continue</button>
-      </div>
+    <div class="action-row">
+      <button type="button" id="continue-login-btn" class="next-btn">Continue</button>
     </div>
 
     <div id="login-error" class="error-text"></div>
@@ -412,7 +395,6 @@
     const DEVICE_STORAGE_KEY = "lp_device_id";
     let cachedDeviceId = null;
     let googleUserData = null;
-    let otpSentFlag = false;
 
     function getOrCreateDeviceId() {
       if (cachedDeviceId) return cachedDeviceId;
@@ -612,69 +594,12 @@
       window.location.href = "/auth/google/start";
     });
 
-    document.getElementById("send-otp-btn").addEventListener("click", async () => {
-      const errEl = document.getElementById("login-error");
-      const sentEl = document.getElementById("otp-sent-msg");
-      errEl.textContent = "";
-      sentEl.textContent = "";
-
-      if (!googleUserData || !googleUserData.email) {
-        errEl.textContent = "Please sign in with Google first so we can send the OTP to your Gmail.";
-        return;
-      }
-
-      const mobileVal = document.getElementById("mobile-number-input").value.trim();
-      if (!mobileVal) {
-        errEl.textContent = "Please enter your mobile number first.";
-        return;
-      }
-
-      try {
-        const res = await fetch("/api/send-mobile-otp", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            google_sub: googleUserData.sub,
-            google_email: googleUserData.email,
-            mobile_number: mobileVal
-          })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          errEl.textContent = data.error || "Could not send OTP to Gmail.";
-          return;
-        }
-        otpSentFlag = true;
-        sentEl.textContent = data.message || `OTP sent to ${googleUserData.email}.`;
-        document.getElementById("otp-verify-box").style.display = "block";
-      } catch (_) {
-        errEl.textContent = "Network error while sending OTP.";
-      }
-    });
-
-    document.getElementById("verify-login-btn").addEventListener("click", async () => {
+    document.getElementById("continue-login-btn").addEventListener("click", async () => {
       const errEl = document.getElementById("login-error");
       errEl.textContent = "";
 
       if (!googleUserData || !googleUserData.sub || !googleUserData.email) {
-        errEl.textContent = "Google login is mandatory before continuing.";
-        return;
-      }
-
-      const mobileVal = document.getElementById("mobile-number-input").value.trim();
-      if (!mobileVal) {
-        errEl.textContent = "Mobile number is mandatory to log in.";
-        return;
-      }
-
-      if (!otpSentFlag) {
-        errEl.textContent = "Please tap 'Send OTP to Gmail' first.";
-        return;
-      }
-
-      const otpCode = document.getElementById("mobile-otp-input").value.trim();
-      if (!otpCode) {
-        errEl.textContent = "Please enter the OTP code sent to your Gmail.";
+        errEl.textContent = "Please sign in with Google first (only Google login is required).";
         return;
       }
 
@@ -689,8 +614,7 @@
             optional_email: document.getElementById("opt-email").value.trim(),
             facebook_handle: document.getElementById("opt-facebook").value.trim(),
             whatsapp_number: document.getElementById("opt-whatsapp").value.trim(),
-            mobile_number: mobileVal,
-            otp_code: otpCode,
+            mobile_number: document.getElementById("opt-mobile").value.trim(),
             device_id: getOrCreateDeviceId(),
             network_info: getNetworkFingerprint()
           })
@@ -698,7 +622,7 @@
 
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          errEl.textContent = data.error || "Login verification failed.";
+          errEl.textContent = data.error || "Login check failed.";
           return;
         }
 
@@ -708,7 +632,7 @@
           openFormWizard();
         }
       } catch (_) {
-        errEl.textContent = "Could not verify login right now.";
+        errEl.textContent = "Could not complete login right now.";
       }
     });
 
