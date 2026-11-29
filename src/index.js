@@ -1,7 +1,280 @@
+function generateOtpCodes(count = 15) {
+  const codes = new Set();
+  while (codes.size < count) {
+    const arr = new Uint32Array(1);
+    crypto.getRandomValues(arr);
+    const num = 100000 + (arr[0] % 900000);
+    codes.add(`LP-${num}`);
+  }
+  return Array.from(codes);
+}
+
+async function ensureOtpPool(env, minRemaining = 5, batchSize = 15) {
+  const row = await env.DB.prepare(
+    `SELECT COUNT(*) AS cnt FROM backup_otp_codes`
+  ).first();
+
+  const remaining = Number(row?.cnt || 0);
+  if (remaining >= minRemaining) return;
+
+  const freshCodes = generateOtpCodes(batchSize);
+  for (const code of freshCodes) {
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO backup_otp_codes (code) VALUES (?)`
+    )
+      .bind(code)
+      .run();
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // Step A: Start Google Login
+    if (url.pathname === "/auth/google/start") {
+      if (!env.GOOGLE_CLIENT_ID) {
+        return new Response("GOOGLE_CLIENT_ID is not configured", { status: 500 });
+      }
+      const redirectUri = `${url.origin}/auth/google/callback`;
+      const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+      authUrl.searchParams.set("client_id", env.GOOGLE_CLIENT_ID);
+      authUrl.searchParams.set("redirect_uri", redirectUri);
+      authUrl.searchParams.set("response_type", "code");
+      authUrl.searchParams.set("scope", "openid email profile");
+      authUrl.searchParams.set("prompt", "select_account");
+      return Response.redirect(authUrl.toString(), 302);
+    }
+
+    // Step B: Google sends user back here after login
+    if (url.pathname === "/auth/google/callback") {
+      const code = url.searchParams.get("code");
+      if (!code) {
+        return new Response("Missing Google auth code", { status: 400 });
+      }
+
+      const redirectUri = `${url.origin}/auth/google/callback`;
+      const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          code,
+          client_id: env.GOOGLE_CLIENT_ID,
+          client_secret: env.GOOGLE_CLIENT_SECRET,
+          redirect_uri: redirectUri,
+          grant_type: "authorization_code"
+        })
+      });
+
+      const tokenData = await tokenRes.json();
+      if (!tokenData.access_token) {
+        return Response.json({ error: "Google token exchange failed" }, { status: 401 });
+      }
+
+      const profileRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+        headers: { Authorization: `Bearer ${tokenData.access_token}` }
+      });
+      const googleUser = await profileRes.json();
+
+      const encoded = btoa(
+        unescape(
+          encodeURIComponent(
+            JSON.stringify({
+              sub: googleUser.sub,
+              email: googleUser.email,
+              name: googleUser.name || ""
+            })
+          )
+        )
+      );
+
+      return Response.redirect(
+        `${url.origin}/?google_auth=${encodeURIComponent(encoded)}`,
+        302
+      );
+    }
+
+    // Step C: Give 1 backup OTP code, delete/settle it right away, and remake new codes early
+    if (url.pathname === "/api/send-mobile-otp" && request.method === "POST") {
+      try {
+        const { google_email, mobile_number } = await request.json();
+        if (!google_email || !mobile_number) {
+          return Response.json(
+            { error: "Google email and mobile number are required" },
+            { status: 400 }
+          );
+        }
+
+        await ensureOtpPool(env, 5, 15);
+
+        const nextCodeRow = await env.DB.prepare(
+          `SELECT id, code FROM backup_otp_codes ORDER BY id ASC LIMIT 1`
+        ).first();
+
+        if (!nextCodeRow) {
+          return Response.json(
+            { error: "Could not allocate a backup OTP code" },
+            { status: 500 }
+          );
+        }
+
+        // Remove used code immediately so it only works once
+        await env.DB.prepare(`DELETE FROM backup_otp_codes WHERE id = ?`)
+          .bind(nextCodeRow.id)
+          .run();
+
+        // Automatically top up fresh codes early if fewer than 5 remain
+        await ensureOtpPool(env, 5, 15);
+
+        if (env.RESEND_API_KEY && env.SENDER_EMAIL) {
+          const mailRes = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${env.RESEND_API_KEY}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              from: env.SENDER_EMAIL,
+              to: [google_email],
+              subject: "Learning Path — One-Time Mobile Verification OTP",
+              html: `<p>Your one-time OTP for mobile <strong>${mobile_number}</strong> is: <strong>${nextCodeRow.code}</strong></p><p>This code works once and has already been removed from the active pool.</p>`
+            })
+          });
+
+          if (!mailRes.ok) {
+            return Response.json(
+              { error: "Failed to send OTP email to Gmail" },
+              { status: 502 }
+            );
+          }
+        }
+
+        return Response.json({
+          success: true,
+          message: `One-time OTP sent to ${google_email}. Used code settled; fresh backup codes topped up if low.`
+        });
+      } catch (err) {
+        return Response.json(
+          { error: "OTP dispatch error", details: err.message },
+          { status: 500 }
+        );
+      }
+    }
+
+    // Step D: Check if same IP + same Google account already finished the form
+    if (url.pathname === "/api/login-check" && request.method === "POST") {
+      try {
+        const body = await request.json();
+        const clientIp =
+          request.headers.get("CF-Connecting-IP") ||
+          request.headers.get("X-Forwarded-For") ||
+          "unknown-ip";
+
+        const googleSub = String(body.google_sub || "").trim();
+        const googleEmail = String(body.google_email || "").trim();
+        const googleName = String(body.google_name || "").trim();
+        const optionalEmail = body.optional_email ? String(body.optional_email).trim() : null;
+        const facebookHandle = body.facebook_handle ? String(body.facebook_handle).trim() : null;
+        const whatsappNumber = body.whatsapp_number ? String(body.whatsapp_number).trim() : null;
+        const mobileNumber = String(body.mobile_number || "").trim();
+        const deviceId = String(body.device_id || "").trim();
+        const networkInfo = String(body.network_info || "unknown-network").trim();
+
+        if (!googleSub || !googleEmail || !mobileNumber) {
+          return Response.json(
+            { error: "Google login and mobile number are required" },
+            { status: 400 }
+          );
+        }
+
+        const exactSameIpAndGoogle = await env.DB.prepare(
+          `SELECT id, form_completed FROM user_logins WHERE google_sub = ? AND ip_address = ? LIMIT 1`
+        )
+          .bind(googleSub, clientIp)
+          .first();
+
+        if (exactSameIpAndGoogle && Number(exactSameIpAndGoogle.form_completed) === 1) {
+          await env.DB.prepare(
+            `UPDATE user_logins SET optional_email = ?, facebook_handle = ?, whatsapp_number = ?, mobile_number = ?, mobile_verified = 1, device_id = ?, network_info = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`
+          )
+            .bind(
+              optionalEmail,
+              facebookHandle,
+              whatsappNumber,
+              mobileNumber,
+              deviceId,
+              networkInfo,
+              exactSameIpAndGoogle.id
+            )
+            .run();
+
+          return Response.json({
+            skipForm: true,
+            mode: "returning_same_ip_google",
+            message: "Matched your Google account and IP address. Skipping form and entering Step 4."
+          });
+        }
+
+        const anyMatch = await env.DB.prepare(
+          `SELECT id, google_sub, ip_address, device_id, network_info, form_completed FROM user_logins WHERE google_sub = ? OR ip_address = ? OR device_id = ? LIMIT 1`
+        )
+          .bind(googleSub, clientIp, deviceId)
+          .first();
+
+        await env.DB.prepare(
+          `INSERT INTO user_logins (
+            google_sub, google_email, google_name, optional_email, facebook_handle, whatsapp_number,
+            mobile_number, mobile_verified, device_id, ip_address, network_info, form_completed
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 0)
+          ON CONFLICT(google_sub) DO UPDATE SET
+            google_email = excluded.google_email,
+            google_name = excluded.google_name,
+            optional_email = excluded.optional_email,
+            facebook_handle = excluded.facebook_handle,
+            whatsapp_number = excluded.whatsapp_number,
+            mobile_number = excluded.mobile_number,
+            mobile_verified = 1,
+            device_id = excluded.device_id,
+            ip_address = excluded.ip_address,
+            network_info = excluded.network_info,
+            updated_at = CURRENT_TIMESTAMP`
+        )
+          .bind(
+            googleSub,
+            googleEmail,
+            googleName,
+            optionalEmail,
+            facebookHandle,
+            whatsappNumber,
+            mobileNumber,
+            deviceId,
+            clientIp,
+            networkInfo
+          )
+          .run();
+
+        if (anyMatch && Number(anyMatch.form_completed) === 1) {
+          return Response.json({
+            skipForm: false,
+            mode: "partial_match_verify",
+            message: "Previous record detected on a different IP/device. Please complete or confirm your form details."
+          });
+        }
+
+        return Response.json({
+          skipForm: false,
+          mode: "first_time_new_user",
+          message: "First-time login verified. Please fill out Form U3 before entering Step 4."
+        });
+      } catch (err) {
+        return Response.json(
+          { error: "Login check failed", details: err.message },
+          { status: 500 }
+        );
+      }
+    }
+
+    // Step E: Save Form U3 with anti-fraud check
     if (url.pathname === "/api/form-u3" && request.method === "POST") {
       try {
         const data = await request.json();
@@ -12,12 +285,12 @@ export default {
 
         const deviceId = String(data.device_id || "").trim();
         const networkInfo = String(data.network_info || "unknown-network").trim();
+        const googleSub = data.google_sub ? String(data.google_sub).trim() : null;
 
         if (!deviceId) {
           return Response.json({ error: "Missing device_id" }, { status: 400 });
         }
 
-        // Anti-fraud check: block if same device_id or same ip_address already registered
         const existing = await env.DB.prepare(
           `SELECT id FROM form_u3 WHERE device_id = ? OR ip_address = ? LIMIT 1`
         )
@@ -59,9 +332,15 @@ export default {
           }
         }
 
-        const wordCount = String(data.description).trim().split(/\s+/).filter(Boolean).length;
+        const wordCount = String(data.description)
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean).length;
         if (wordCount > 200) {
-          return Response.json({ error: "Description exceeds 200 words" }, { status: 400 });
+          return Response.json(
+            { error: "Description exceeds 200 words" },
+            { status: 400 }
+          );
         }
 
         const schoolSection =
@@ -117,6 +396,14 @@ export default {
             networkInfo
           )
           .run();
+
+        if (googleSub) {
+          await env.DB.prepare(
+            `UPDATE user_logins SET form_completed = 1, updated_at = CURRENT_TIMESTAMP WHERE google_sub = ?`
+          )
+            .bind(googleSub)
+            .run();
+        }
 
         return Response.json(
           { success: true, id: result.meta?.last_row_id ?? null },
