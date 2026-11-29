@@ -14,13 +14,15 @@
     body {
       min-height: 100vh;
       display: flex;
+      flex-direction: column;
       justify-content: center;
       align-items: center;
       background: linear-gradient(135deg, #0f172a, #1e293b);
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       color: #ffffff;
-      padding: 20px;
+      padding: 24px;
       text-align: center;
+      gap: 28px;
     }
 
     h1 {
@@ -47,18 +49,103 @@
         transform: translateY(0);
       }
     }
+
+    #status-box {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 18px 22px;
+      max-width: 440px;
+      width: 100%;
+    }
+
+    #status-box.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #checking-msg {
+      font-size: 1rem;
+      color: #cbd5e1;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin: 6px 0;
+      color: #0f172a;
+    }
+
+    .badge-weak {
+      background: #ef4444;
+      color: #ffffff;
+    }
+
+    .badge-strong {
+      background: #eab308;
+      color: #0f172a;
+    }
+
+    .badge-excellent {
+      background: #22c55e;
+      color: #0f172a;
+    }
+
+    .badge-offline {
+      background: #64748b;
+      color: #ffffff;
+    }
+
+    .details {
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+
+    .recheck-btn {
+      margin-top: 14px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .recheck-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
   </style>
 </head>
 <body>
 
   <h1 id="welcome-text" aria-label="Hello, welcome to Learning Path"></h1>
 
+  <div id="status-box" aria-live="polite">
+    <div id="checking-msg"></div>
+    <div id="result-area"></div>
+  </div>
+
   <script>
     const message = "Hello, welcome to Learning Path";
     const container = document.getElementById("welcome-text");
+    const statusBox = document.getElementById("status-box");
+    const checkingMsg = document.getElementById("checking-msg");
+    const resultArea = document.getElementById("result-area");
 
     const words = message.split(" ");
     let letterIndex = 0;
+    const stepDelay = 0.08;
+    const animDuration = 0.8;
 
     words.forEach((word, wordIdx) => {
       const wordSpan = document.createElement("span");
@@ -68,7 +155,7 @@
         const span = document.createElement("span");
         span.textContent = char;
         span.className = "letter";
-        span.style.animationDelay = `${letterIndex * 0.08}s`;
+        span.style.animationDelay = `${letterIndex * stepDelay}s`;
         wordSpan.appendChild(span);
         letterIndex++;
       }
@@ -81,6 +168,91 @@
         letterIndex++;
       }
     });
+
+    function detectNetworkSource() {
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (!navigator.onLine) {
+        return "Offline (No Internet)";
+      }
+      if (conn) {
+        if (conn.type === "wifi") return "Wi-Fi";
+        if (conn.type === "cellular") return "Mobile Data";
+        if (conn.type && conn.type !== "unknown" && conn.type !== "none") {
+          return conn.type.toUpperCase();
+        }
+        if (conn.effectiveType) {
+          return `Active Network (browser reports ${conn.effectiveType.toUpperCase()}; Wi-Fi vs. Mobile Data hidden by browser)`;
+        }
+      }
+      return "Active Network (Wi-Fi vs. Mobile Data not exposed by browser)";
+    }
+
+    async function runRealConnectionCheck() {
+      statusBox.classList.add("visible");
+      checkingMsg.textContent = "wait checking and telling you your connection";
+      resultArea.innerHTML = "";
+
+      const sourceLabel = detectNetworkSource();
+
+      if (!navigator.onLine) {
+        checkingMsg.textContent = "Connection check complete:";
+        resultArea.innerHTML = `
+          <div class="badge badge-offline">OFFLINE</div>
+          <div class="details">Source: ${sourceLabel}<br>No active internet connection detected.</div>
+          <button class="recheck-btn" onclick="runRealConnectionCheck()">Check Again</button>
+        `;
+        return;
+      }
+
+      try {
+        // Measure real round-trip latency + real download speed from your own Cloudflare origin
+        const pingStart = performance.now();
+        await fetch(`/?ping=${Date.now()}`, { method: "HEAD", cache: "no-store" });
+        const latencyMs = Math.round(performance.now() - pingStart);
+
+        const dlStart = performance.now();
+        const response = await fetch(`/?speedtest=${Date.now()}`, { cache: "no-store" });
+        const blob = await response.blob();
+        const elapsedSec = Math.max((performance.now() - dlStart) / 1000, 0.01);
+        const bytesTransferred = Math.max(blob.size, 2048);
+        const mbps = ((bytesTransferred * 8) / (elapsedSec * 1_000_000));
+
+        let qualityLabel = "Weak";
+        let badgeClass = "badge-weak";
+
+        if (mbps >= 10 && latencyMs <= 180) {
+          qualityLabel = "Excellent";
+          badgeClass = "badge-excellent";
+        } else if (mbps >= 1.5 && latencyMs <= 450) {
+          qualityLabel = "Strong";
+          badgeClass = "badge-strong";
+        }
+
+        checkingMsg.textContent = "Connection check complete:";
+        resultArea.innerHTML = `
+          <div class="badge ${badgeClass}">${qualityLabel}</div>
+          <div class="details">
+            <strong>Connection:</strong> ${sourceLabel}<br>
+            <strong>Ping:</strong> ${latencyMs} ms &nbsp;|&nbsp; <strong>Measured Speed:</strong> ${mbps.toFixed(2)} Mbps
+          </div>
+          <button class="recheck-btn" onclick="runRealConnectionCheck()">Check Again</button>
+        `;
+      } catch (err) {
+        checkingMsg.textContent = "Connection check complete:";
+        resultArea.innerHTML = `
+          <div class="badge badge-weak">Weak</div>
+          <div class="details">
+            <strong>Connection:</strong> ${sourceLabel}<br>
+            Could not complete speed probe (network may be unstable or restricted).
+          </div>
+          <button class="recheck-btn" onclick="runRealConnectionCheck()">Check Again</button>
+        `;
+      }
+    }
+
+    // Trigger instantly when the last letter finishes dropping
+    const totalAnimationMs = ((Math.max(letterIndex - 1, 0) * stepDelay) + animDuration) * 1000;
+    setTimeout(runRealConnectionCheck, totalAnimationMs);
   </script>
 
 </body>
