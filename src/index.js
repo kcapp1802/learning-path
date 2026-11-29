@@ -377,6 +377,92 @@ export default {
       }
     }
 
+    // Live Nugr AI chat connected to D1 personal/server info + Workers AI ($0 free tier)
+    if (url.pathname === "/api/nugr-chat" && request.method === "POST") {
+      try {
+        const body = await request.json().catch(() => ({}));
+        const question = String(body.question || "").trim();
+        const clientIp =
+          request.headers.get("CF-Connecting-IP") ||
+          request.headers.get("X-Forwarded-For") ||
+          "unknown-ip";
+        const deviceId = String(body.device_id || "").trim();
+        const googleSub = body.google_sub ? String(body.google_sub).trim() : null;
+        const browserContext = body.browser_context || {};
+
+        if (!question) {
+          return Response.json({ error: "Missing question" }, { status: 400 });
+        }
+
+        const loginRow = googleSub
+          ? await env.DB.prepare(
+              `SELECT google_email, google_name, optional_email, facebook_handle, whatsapp_number, mobile_number, device_id, ip_address, network_info, google_locked, terms_accepted, form_completed, created_at
+               FROM user_logins WHERE google_sub = ? OR device_id = ? OR ip_address = ? LIMIT 1`
+            )
+              .bind(googleSub, deviceId, clientIp)
+              .first()
+          : await env.DB.prepare(
+              `SELECT google_email, google_name, optional_email, facebook_handle, whatsapp_number, mobile_number, device_id, ip_address, network_info, google_locked, terms_accepted, form_completed, created_at
+               FROM user_logins WHERE device_id = ? OR ip_address = ? LIMIT 1`
+            )
+              .bind(deviceId, clientIp)
+              .first();
+
+        const formRow = await env.DB.prepare(
+          `SELECT sweet_name, institution_type, institution_category, school_section, college_section, father_name, mother_name, profile_parent_choice, subject_liking, finding_us, entered_age, dob, description, created_at
+           FROM form_u3 WHERE device_id = ? OR ip_address = ? LIMIT 1`
+        )
+          .bind(deviceId, clientIp)
+          .first();
+
+        const liveContext = {
+          ipAddress: clientIp,
+          deviceId,
+          browserContext,
+          login: loginRow || null,
+          profileForm: formRow || null
+        };
+
+        if (env.AI && typeof env.AI.run === "function") {
+          try {
+            const aiResp = await env.AI.run("@cf/meta/llama-3.2-3b-instruct", {
+              max_tokens: 260,
+              messages: [
+                {
+                  role: "system",
+                  content:
+                    "You are Nugr, the live assistant inside Learning Path on Step 7 (Main Diagnosed). Answer clearly and concisely using the provided live server, browser, and personal D1 context. Do not invent facts not present in the context."
+                },
+                {
+                  role: "user",
+                  content: `Live Context:\n${JSON.stringify(liveContext)}\n\nUser Question:\n${question}`
+                }
+              ]
+            });
+
+            const aiText = aiResp?.response ? String(aiResp.response).trim() : "";
+            if (aiText) {
+              return Response.json({ reply: aiText, source: "workers-ai" });
+            }
+          } catch (_) {
+            // Fall through to deterministic live context reply below
+          }
+        }
+
+        return Response.json({
+          reply: `Nugr Live Context (${clientIp}): Device ${deviceId}. Google: ${
+            loginRow?.google_email || browserContext?.googleEmail || "Not signed in"
+          }. Saved Name: ${formRow?.sweet_name || "None"}.`,
+          source: "d1-fallback"
+        });
+      } catch (err) {
+        return Response.json(
+          { error: "Nugr chat failed", details: err.message },
+          { status: 500 }
+        );
+      }
+    }
+
     // Form U3 submission with anti-fraud check
     if (url.pathname === "/api/form-u3" && request.method === "POST") {
       try {
