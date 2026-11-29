@@ -31,7 +31,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // Step A: Start Google Login
+    // 1. Start real Google OAuth login
     if (url.pathname === "/auth/google/start") {
       if (!env.GOOGLE_CLIENT_ID) {
         return new Response("GOOGLE_CLIENT_ID is not configured", { status: 500 });
@@ -46,7 +46,7 @@ export default {
       return Response.redirect(authUrl.toString(), 302);
     }
 
-    // Step B: Google sends user back here after login
+    // 2. Google OAuth callback
     if (url.pathname === "/auth/google/callback") {
       const code = url.searchParams.get("code");
       if (!code) {
@@ -94,14 +94,24 @@ export default {
       );
     }
 
-    // Step C: Give 1 backup OTP code, delete/settle it right away, and remake new codes early
+    // 3. Issue one-time backup OTP to Gmail, settle code immediately, and replenish early
     if (url.pathname === "/api/send-mobile-otp" && request.method === "POST") {
       try {
-        const { google_email, mobile_number } = await request.json();
+        const { google_sub, google_email, mobile_number } = await request.json();
         if (!google_email || !mobile_number) {
           return Response.json(
             { error: "Google email and mobile number are required" },
             { status: 400 }
+          );
+        }
+
+        if (!env.RESEND_API_KEY || !env.SENDER_EMAIL) {
+          return Response.json(
+            {
+              error:
+                "Missing RESEND_API_KEY or SENDER_EMAIL in Cloudflare variables/secrets."
+            },
+            { status: 500 }
           );
         }
 
@@ -118,40 +128,54 @@ export default {
           );
         }
 
-        // Remove used code immediately so it only works once
         await env.DB.prepare(`DELETE FROM backup_otp_codes WHERE id = ?`)
           .bind(nextCodeRow.id)
           .run();
 
-        // Automatically top up fresh codes early if fewer than 5 remain
         await ensureOtpPool(env, 5, 15);
 
-        if (env.RESEND_API_KEY && env.SENDER_EMAIL) {
-          const mailRes = await fetch("https://api.resend.com/emails", {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${env.RESEND_API_KEY}`,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              from: env.SENDER_EMAIL,
-              to: [google_email],
-              subject: "Learning Path — One-Time Mobile Verification OTP",
-              html: `<p>Your one-time OTP for mobile <strong>${mobile_number}</strong> is: <strong>${nextCodeRow.code}</strong></p><p>This code works once and has already been removed from the active pool.</p>`
-            })
-          });
+        if (google_sub) {
+          await env.DB.prepare(
+            `INSERT INTO user_logins (google_sub, google_email, mobile_number, mobile_verified)
+             VALUES (?, ?, ?, 0)
+             ON CONFLICT(google_sub) DO UPDATE SET
+               google_email = excluded.google_email,
+               mobile_number = excluded.mobile_number,
+               updated_at = CURRENT_TIMESTAMP`
+          )
+            .bind(String(google_sub), String(google_email), String(mobile_number))
+            .run();
+        }
 
-          if (!mailRes.ok) {
-            return Response.json(
-              { error: "Failed to send OTP email to Gmail" },
-              { status: 502 }
-            );
-          }
+        const mailRes = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${env.RESEND_API_KEY}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            from: env.SENDER_EMAIL,
+            to: [google_email],
+            subject: "Learning Path — One-Time Mobile Verification OTP",
+            html: `<p>Your one-time OTP for mobile <strong>${mobile_number}</strong> is: <strong>${nextCodeRow.code}</strong></p><p>This backup code is single-use and has been removed from the active pool.</p>`
+          })
+        });
+
+        const mailBody = await mailRes.json().catch(() => ({}));
+        if (!mailRes.ok) {
+          return Response.json(
+            {
+              error:
+                mailBody.message ||
+                "Email delivery failed. Verify your domain in Resend to send to any Gmail address."
+            },
+            { status: 502 }
+          );
         }
 
         return Response.json({
           success: true,
-          message: `One-time OTP sent to ${google_email}. Used code settled; fresh backup codes topped up if low.`
+          message: `One-time OTP sent to ${google_email}. Check inbox or Spam.`
         });
       } catch (err) {
         return Response.json(
@@ -161,7 +185,7 @@ export default {
       }
     }
 
-    // Step D: Check if same IP + same Google account already finished the form
+    // 4. Smart login check after Google + Mobile OTP
     if (url.pathname === "/api/login-check" && request.method === "POST") {
       try {
         const body = await request.json();
@@ -177,12 +201,13 @@ export default {
         const facebookHandle = body.facebook_handle ? String(body.facebook_handle).trim() : null;
         const whatsappNumber = body.whatsapp_number ? String(body.whatsapp_number).trim() : null;
         const mobileNumber = String(body.mobile_number || "").trim();
+        const otpCode = String(body.otp_code || "").trim();
         const deviceId = String(body.device_id || "").trim();
         const networkInfo = String(body.network_info || "unknown-network").trim();
 
-        if (!googleSub || !googleEmail || !mobileNumber) {
+        if (!googleSub || !googleEmail || !mobileNumber || !otpCode) {
           return Response.json(
-            { error: "Google login and mobile number are required" },
+            { error: "Google login, mobile number, and Gmail OTP are all required" },
             { status: 400 }
           );
         }
@@ -274,7 +299,7 @@ export default {
       }
     }
 
-    // Step E: Save Form U3 with anti-fraud check
+    // 5. Form U3 submission with anti-fraud check
     if (url.pathname === "/api/form-u3" && request.method === "POST") {
       try {
         const data = await request.json();
