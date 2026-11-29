@@ -377,7 +377,7 @@ export default {
       }
     }
 
-    // Live Nugr AI chat on the Cloudflare Worker using openai/gpt-6.2-sol + D1/browser context
+    // Live Nugr AI chat on the Cloudflare Worker using @cf/google/gemma-4-26b-a4b-it + D1/browser context
     if (url.pathname === "/api/nugr-chat" && request.method === "POST") {
       try {
         const body = await request.json().catch(() => ({}));
@@ -450,7 +450,7 @@ export default {
           }
         ];
 
-        const aiResp = await env.AI.run("openai/gpt-6.2-sol", {
+        const aiResp = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
           messages,
           max_tokens: 400,
           temperature: 0.7
