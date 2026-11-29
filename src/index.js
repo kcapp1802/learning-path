@@ -325,6 +325,62 @@ export default {
       }
     }
 
+    // Public Chat endpoints (GET recent messages, POST new message)
+    if (url.pathname === "/api/public-chat") {
+      try {
+        await env.DB.prepare(
+          `CREATE TABLE IF NOT EXISTS public_chat (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sender TEXT NOT NULL,
+            message TEXT NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+          )`
+        ).run();
+
+        if (request.method === "GET") {
+          const rows = await env.DB.prepare(
+            `SELECT id, sender, message, created_at FROM public_chat ORDER BY id DESC LIMIT 40`
+          ).all();
+          const messages = Array.isArray(rows?.results) ? rows.results.reverse() : [];
+          return Response.json({ messages });
+        }
+
+        if (request.method === "POST") {
+          const body = await request.json().catch(() => ({}));
+          const message = String(body.message || "").trim();
+          const rawSender = String(body.sender || "").trim();
+          const sender = (rawSender || "Member").slice(0, 50);
+
+          if (!message) {
+            return Response.json({ error: "Message cannot be empty" }, { status: 400 });
+          }
+          if (message.length > 600) {
+            return Response.json({ error: "Message is too long (max 600 chars)" }, { status: 400 });
+          }
+
+          await env.DB.prepare(
+            `INSERT INTO public_chat (sender, message) VALUES (?, ?)`
+          )
+            .bind(sender, message)
+            .run();
+
+          const rows = await env.DB.prepare(
+            `SELECT id, sender, message, created_at FROM public_chat ORDER BY id DESC LIMIT 40`
+          ).all();
+          const messages = Array.isArray(rows?.results) ? rows.results.reverse() : [];
+
+          return Response.json({ success: true, messages }, { status: 201 });
+        }
+
+        return Response.json({ error: "Method not allowed" }, { status: 405 });
+      } catch (err) {
+        return Response.json(
+          { error: "Public chat error", message: err.message },
+          { status: 500 }
+        );
+      }
+    }
+
     // Live server & personal info context for Nugr AI
     if (url.pathname === "/api/nugr-context" && request.method === "POST") {
       try {
@@ -377,12 +433,12 @@ export default {
       }
     }
 
-    // Live Nugr AI chat on the Cloudflare Worker using @cf/google/gemma-4-26b-a4b-it + D1/browser context
+    // Fast, clean Nugr AI chat returning ONLY the final answer
     if (url.pathname === "/api/nugr-chat" && request.method === "POST") {
       try {
         const body = await request.json().catch(() => ({}));
         const question = String(body.question || "").trim();
-        const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
+        const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
         const clientIp =
           request.headers.get("CF-Connecting-IP") ||
           request.headers.get("X-Forwarded-For") ||
@@ -405,44 +461,35 @@ export default {
           );
         }
 
+        const now = new Date();
+        const utcIso = now.toISOString();
+        const istString = now.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+
         const loginRow = googleSub
           ? await env.DB.prepare(
-              `SELECT google_email, google_name, optional_email, facebook_handle, whatsapp_number, mobile_number, device_id, ip_address, network_info, google_locked, terms_accepted, form_completed, created_at
+              `SELECT google_email, google_name, device_id, ip_address, network_info
                FROM user_logins WHERE google_sub = ? OR device_id = ? OR ip_address = ? LIMIT 1`
             )
               .bind(googleSub, deviceId, clientIp)
               .first()
           : await env.DB.prepare(
-              `SELECT google_email, google_name, optional_email, facebook_handle, whatsapp_number, mobile_number, device_id, ip_address, network_info, google_locked, terms_accepted, form_completed, created_at
+              `SELECT google_email, google_name, device_id, ip_address, network_info
                FROM user_logins WHERE device_id = ? OR ip_address = ? LIMIT 1`
             )
               .bind(deviceId, clientIp)
               .first();
 
         const formRow = await env.DB.prepare(
-          `SELECT sweet_name, institution_type, institution_category, school_section, college_section, father_name, mother_name, profile_parent_choice, subject_liking, finding_us, entered_age, dob, description, created_at
+          `SELECT sweet_name, institution_type, institution_category, subject_liking, entered_age
            FROM form_u3 WHERE device_id = ? OR ip_address = ? LIMIT 1`
         )
           .bind(deviceId, clientIp)
           .first();
 
-        const now = new Date();
-        const serverTimeIst = now.toLocaleString("en-IN", {
-          timeZone: "Asia/Kolkata",
-          weekday: "long",
-          year: "numeric",
-          month: "long",
-          day: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-          hour12: true
-        });
-
         const liveContext = {
           currentStep: "Step 7 — Main Diagnosed",
-          serverTimeUtc: now.toISOString(),
-          serverTimeIst,
+          serverTimeUTC: utcIso,
+          serverTimeIST: istString,
           ipAddress: clientIp,
           deviceId,
           browserContext,
@@ -454,11 +501,11 @@ export default {
           {
             role: "system",
             content:
-              `You are Nugr, a helpful conversational AI assistant inside Learning Path on Step 7 (Main Diagnosed). Always give a direct, helpful text response. Answer general questions, chat naturally, help with steps/problems, and use Live Context when asked about time/date, IP, device, connection, or saved profile.\n\nLive Context:\n${JSON.stringify(liveContext)}`
+              `You are Nugr inside Learning Path on Step 7. Reply directly and concisely with ONLY the final answer. Never show internal thoughts, drafts, self-corrections, or meta commentary. Use Live Context only when relevant.\nLive Context: ${JSON.stringify(liveContext)}`
           },
           ...history
             .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
-            .map(m => ({ role: m.role, content: m.content.slice(0, 800) })),
+            .map(m => ({ role: m.role, content: m.content.slice(0, 500) })),
           {
             role: "user",
             content: question
@@ -467,371 +514,58 @@ export default {
 
         const aiResp = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
           messages,
-          max_tokens: 1200,
-          temperature: 0.7
+          max_tokens: 350,
+          temperature: 0.5
         });
 
-        function extractContentValue(val) {
-          if (!val) return "";
-          if (typeof val === "string") return val;
-          if (Array.isArray(val)) {
-            return val.map(part => extractContentValue(part)).join("");
+        let rawReply = "";
+        if (typeof aiResp === "string") {
+          rawReply = aiResp;
+        } else if (Array.isArray(aiResp?.choices) && aiResp.choices.length > 0) {
+          const msg = aiResp.choices[0]?.message;
+          if (typeof msg?.content === "string" && msg.content.trim()) {
+            rawReply = msg.content;
+          } else if (Array.isArray(msg?.content)) {
+            rawReply = msg.content
+              .filter(part => part?.type !== "reasoning" && part?.type !== "thought")
+              .map(part => part?.text || "")
+              .join("");
+          } else if (typeof aiResp.choices[0]?.text === "string") {
+            rawReply = aiResp.choices[0].text;
           }
-          if (typeof val === "object") {
-            return String(
-              val.text ||
-                val.content ||
-                val.value ||
-                val.reasoning_content ||
-                val.reasoning ||
-                ""
-            );
-          }
-          return "";
         }
 
-        const firstChoice = Array.isArray(aiResp?.choices) ? aiResp.choices[0] : null;
-        const choiceMsg = firstChoice?.message || {};
-        const choiceText = [
-          extractContentValue(choiceMsg.content),
-          extractContentValue(firstChoice?.text),
-          extractContentValue(choiceMsg.reasoning_content),
-          extractContentValue(choiceMsg.reasoning)
-        ]
-          .filter(Boolean)
-          .join("\n")
+        if (!rawReply.trim()) {
+          rawReply = String(
+            aiResp?.response || aiResp?.output_text || aiResp?.text || ""
+          );
+        }
+
+        const cleanedReply = rawReply
+          .replace(/<think>[\s\S]*?<\/think>/gi, "")
+          .replace(/<reasoning>[\s\S]*?<\/reasoning>/gi, "")
           .trim();
 
-        const candidateText = Array.isArray(aiResp?.candidates)
-          ? aiResp.candidates
-              .map(cand =>
-                Array.isArray(cand?.content?.parts)
-                  ? cand.content.parts.map(p => p?.text || "").join("")
-                  : extractContentValue(cand?.content || cand?.text)
-              )
-              .join("")
-              .trim()
-          : "";
-
-        const outputText = Array.isArray(aiResp?.output)
-          ? aiResp.output
-              .map(item =>
-                Array.isArray(item?.content)
-                  ? item.content.map(c => c?.text || "").join("")
-                  : extractContentValue(item?.text || item?.content)
-              )
-              .join("")
-              .trim()
-          : "";
-
-        const replyText =
-          typeof aiResp === "string"
-            ? aiResp.trim()
-            : String(
-                choiceText ||
-                  aiResp?.response ||
-                  aiResp?.output_text ||
-                  aiResp?.result?.response ||
-                  candidateText ||
-                  outputText ||
-                  aiResp?.text ||
-                  ""
-              ).trim();
-
-        if (!replyText) {
+        if (!cleanedReply) {
           return Response.json(
             {
               error: "empty_ai_response",
-              message: "Nugr didn't get text back from the model on that try. Please send your message again."
+              message: "No final answer was returned. Please try again."
             },
             { status: 502 }
           );
         }
 
         return Response.json({
-          reply: replyText,
+          reply: cleanedReply,
           source: "workers-ai"
         });
       } catch (err) {
         return Response.json(
           {
             error: "workers_ai_error",
-            message: err?.message || "Failed to generate reply from Workers AI."
+            message: err?.message || "Failed to generate reply."
           },
-          { status: 500 }
-        );
-      }
-    }
-
-    // Public Chat: fetch messages (kept for 3 hours) + active top highlights (30 seconds)
-    if (url.pathname === "/api/public-chat" && request.method === "GET") {
-      try {
-        const nowSec = Math.floor(Date.now() / 1000);
-
-        // Clean up expired highlights and expired 3-hour messages
-        await env.DB.prepare(`DELETE FROM public_chat_highlights WHERE expires_at_epoch <= ?`)
-          .bind(nowSec)
-          .run();
-        await env.DB.prepare(
-          `DELETE FROM public_chat_reactions WHERE message_id IN (SELECT id FROM public_chat_messages WHERE expires_at_epoch <= ?)`
-        )
-          .bind(nowSec)
-          .run();
-        await env.DB.prepare(`DELETE FROM public_chat_messages WHERE expires_at_epoch <= ?`)
-          .bind(nowSec)
-          .run();
-
-        const msgRows = await env.DB.prepare(
-          `SELECT id, sender_name, sender_sub, device_id, message_text, created_at_epoch, expires_at_epoch
-           FROM public_chat_messages
-           WHERE expires_at_epoch > ?
-           ORDER BY id ASC
-           LIMIT 200`
-        )
-          .bind(nowSec)
-          .all();
-
-        const messages = msgRows?.results || [];
-        const reactionsByMsg = {};
-
-        if (messages.length > 0) {
-          const ids = messages.map(m => Number(m.id)).filter(n => Number.isFinite(n));
-          const placeholders = ids.map(() => "?").join(",");
-          const reactRows = await env.DB.prepare(
-            `SELECT message_id, reaction_key, reaction_count
-             FROM public_chat_reactions
-             WHERE message_id IN (${placeholders})`
-          )
-            .bind(...ids)
-            .all();
-
-          for (const r of reactRows?.results || []) {
-            const mId = String(r.message_id);
-            if (!reactionsByMsg[mId]) reactionsByMsg[mId] = {};
-            reactionsByMsg[mId][r.reaction_key] = Number(r.reaction_count || 0);
-          }
-        }
-
-        const highlightRows = await env.DB.prepare(
-          `SELECT id, message_id, sender_name, highlight_text, chase_mode, created_at_epoch, expires_at_epoch
-           FROM public_chat_highlights
-           WHERE expires_at_epoch > ?
-           ORDER BY id DESC
-           LIMIT 5`
-        )
-          .bind(nowSec)
-          .all();
-
-        const enrichedMessages = messages.map(m => ({
-          id: m.id,
-          sender_name: m.sender_name,
-          message_text: m.message_text,
-          created_at_epoch: m.created_at_epoch,
-          expires_at_epoch: m.expires_at_epoch,
-          remaining_seconds: Math.max(0, Number(m.expires_at_epoch) - nowSec),
-          reactions: reactionsByMsg[String(m.id)] || {}
-        }));
-
-        const highlights = (highlightRows?.results || []).map(h => ({
-          id: h.id,
-          message_id: h.message_id,
-          sender_name: h.sender_name,
-          highlight_text: h.highlight_text,
-          chase_mode: Number(h.chase_mode) === 1,
-          created_at_epoch: h.created_at_epoch,
-          expires_at_epoch: h.expires_at_epoch,
-          remaining_seconds: Math.max(0, Number(h.expires_at_epoch) - nowSec)
-        }));
-
-        return Response.json({
-          server_now_epoch: nowSec,
-          messages: enrichedMessages,
-          highlights
-        });
-      } catch (err) {
-        return Response.json(
-          { error: "public_chat_load_failed", message: err?.message || "Failed to load public chat." },
-          { status: 500 }
-        );
-      }
-    }
-
-    // Public Chat: send a message saved for 3 hours (10,800 seconds)
-    if (url.pathname === "/api/public-chat/send" && request.method === "POST") {
-      try {
-        const body = await request.json().catch(() => ({}));
-        const messageText = String(body.message_text || "").trim();
-        const senderName = String(body.sender_name || "Learner").trim().slice(0, 40) || "Learner";
-        const senderSub = body.sender_sub ? String(body.sender_sub).trim().slice(0, 120) : null;
-        const deviceId = String(body.device_id || "").trim().slice(0, 120);
-
-        if (!messageText) {
-          return Response.json({ error: "empty_message", message: "Please enter a message." }, { status: 400 });
-        }
-
-        if (messageText.length > 600) {
-          return Response.json(
-            { error: "message_too_long", message: "Message must be 600 characters or fewer." },
-            { status: 400 }
-          );
-        }
-
-        const nowSec = Math.floor(Date.now() / 1000);
-        const expiresAtSec = nowSec + 3 * 60 * 60; // 3 hours
-
-        const ins = await env.DB.prepare(
-          `INSERT INTO public_chat_messages (
-            sender_name, sender_sub, device_id, message_text, created_at_epoch, expires_at_epoch
-          ) VALUES (?, ?, ?, ?, ?, ?)`
-        )
-          .bind(senderName, senderSub, deviceId, messageText, nowSec, expiresAtSec)
-          .run();
-
-        return Response.json(
-          {
-            success: true,
-            message: {
-              id: ins.meta?.last_row_id ?? null,
-              sender_name: senderName,
-              message_text: messageText,
-              created_at_epoch: nowSec,
-              expires_at_epoch: expiresAtSec,
-              remaining_seconds: 10800,
-              reactions: {}
-            }
-          },
-          { status: 201 }
-        );
-      } catch (err) {
-        return Response.json(
-          { error: "public_chat_send_failed", message: err?.message || "Failed to send message." },
-          { status: 500 }
-        );
-      }
-    }
-
-    // Public Chat: add/increment unlimited reactions on a message
-    if (url.pathname === "/api/public-chat/react" && request.method === "POST") {
-      try {
-        const body = await request.json().catch(() => ({}));
-        const messageId = Number(body.message_id);
-        const reactionKey = String(body.reaction || "").trim().slice(0, 24);
-
-        if (!Number.isInteger(messageId) || messageId <= 0 || !reactionKey) {
-          return Response.json(
-            { error: "invalid_reaction", message: "Valid message_id and reaction are required." },
-            { status: 400 }
-          );
-        }
-
-        const nowSec = Math.floor(Date.now() / 1000);
-        const msg = await env.DB.prepare(
-          `SELECT id FROM public_chat_messages WHERE id = ? AND expires_at_epoch > ? LIMIT 1`
-        )
-          .bind(messageId, nowSec)
-          .first();
-
-        if (!msg) {
-          return Response.json(
-            { error: "message_not_found", message: "Message not found or expired." },
-            { status: 404 }
-          );
-        }
-
-        await env.DB.prepare(
-          `INSERT INTO public_chat_reactions (message_id, reaction_key, reaction_count)
-           VALUES (?, ?, 1)
-           ON CONFLICT(message_id, reaction_key) DO UPDATE SET
-             reaction_count = reaction_count + 1`
-        )
-          .bind(messageId, reactionKey)
-          .run();
-
-        const reactRows = await env.DB.prepare(
-          `SELECT reaction_key, reaction_count FROM public_chat_reactions WHERE message_id = ?`
-        )
-          .bind(messageId)
-          .all();
-
-        const reactions = {};
-        for (const r of reactRows?.results || []) {
-          reactions[r.reaction_key] = Number(r.reaction_count || 0);
-        }
-
-        return Response.json({
-          success: true,
-          message_id: messageId,
-          reactions
-        });
-      } catch (err) {
-        return Response.json(
-          { error: "public_chat_react_failed", message: err?.message || "Failed to add reaction." },
-          { status: 500 }
-        );
-      }
-    }
-
-    // Public Chat: trigger 30-second top highlight / chasing giggled banner
-    if (url.pathname === "/api/public-chat/highlight" && request.method === "POST") {
-      try {
-        const body = await request.json().catch(() => ({}));
-        const messageId = body.message_id ? Number(body.message_id) : null;
-        const senderName = String(body.sender_name || "Learner").trim().slice(0, 40) || "Learner";
-        let highlightText = String(body.highlight_text || "").trim().slice(0, 240);
-        const chaseMode = body.chase_mode === false ? 0 : 1;
-
-        const nowSec = Math.floor(Date.now() / 1000);
-        const expiresAtSec = nowSec + 30; // stays on top for 30 seconds, then auto-removes
-
-        if (!highlightText && messageId && Number.isInteger(messageId) && messageId > 0) {
-          const foundMsg = await env.DB.prepare(
-            `SELECT sender_name, message_text FROM public_chat_messages WHERE id = ? LIMIT 1`
-          )
-            .bind(messageId)
-            .first();
-          if (foundMsg) {
-            highlightText = `${foundMsg.sender_name}: ${foundMsg.message_text}`.slice(0, 240);
-          }
-        }
-
-        if (!highlightText) {
-          highlightText = `${senderName} is giggling & highlighting the chat!`;
-        }
-
-        const ins = await env.DB.prepare(
-          `INSERT INTO public_chat_highlights (
-            message_id, sender_name, highlight_text, chase_mode, created_at_epoch, expires_at_epoch
-          ) VALUES (?, ?, ?, ?, ?, ?)`
-        )
-          .bind(
-            Number.isInteger(messageId) && messageId > 0 ? messageId : null,
-            senderName,
-            highlightText,
-            chaseMode,
-            nowSec,
-            expiresAtSec
-          )
-          .run();
-
-        return Response.json(
-          {
-            success: true,
-            highlight: {
-              id: ins.meta?.last_row_id ?? null,
-              message_id: Number.isInteger(messageId) && messageId > 0 ? messageId : null,
-              sender_name: senderName,
-              highlight_text: highlightText,
-              chase_mode: Boolean(chaseMode),
-              created_at_epoch: nowSec,
-              expires_at_epoch: expiresAtSec,
-              remaining_seconds: 30
-            }
-          },
-          { status: 201 }
-        );
-      } catch (err) {
-        return Response.json(
-          { error: "public_chat_highlight_failed", message: err?.message || "Failed to highlight message." },
           { status: 500 }
         );
       }
