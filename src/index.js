@@ -563,6 +563,280 @@ export default {
       }
     }
 
+    // Public Chat: fetch messages (kept for 3 hours) + active top highlights (30 seconds)
+    if (url.pathname === "/api/public-chat" && request.method === "GET") {
+      try {
+        const nowSec = Math.floor(Date.now() / 1000);
+
+        // Clean up expired highlights and expired 3-hour messages
+        await env.DB.prepare(`DELETE FROM public_chat_highlights WHERE expires_at_epoch <= ?`)
+          .bind(nowSec)
+          .run();
+        await env.DB.prepare(
+          `DELETE FROM public_chat_reactions WHERE message_id IN (SELECT id FROM public_chat_messages WHERE expires_at_epoch <= ?)`
+        )
+          .bind(nowSec)
+          .run();
+        await env.DB.prepare(`DELETE FROM public_chat_messages WHERE expires_at_epoch <= ?`)
+          .bind(nowSec)
+          .run();
+
+        const msgRows = await env.DB.prepare(
+          `SELECT id, sender_name, sender_sub, device_id, message_text, created_at_epoch, expires_at_epoch
+           FROM public_chat_messages
+           WHERE expires_at_epoch > ?
+           ORDER BY id ASC
+           LIMIT 200`
+        )
+          .bind(nowSec)
+          .all();
+
+        const messages = msgRows?.results || [];
+        const reactionsByMsg = {};
+
+        if (messages.length > 0) {
+          const ids = messages.map(m => Number(m.id)).filter(n => Number.isFinite(n));
+          const placeholders = ids.map(() => "?").join(",");
+          const reactRows = await env.DB.prepare(
+            `SELECT message_id, reaction_key, reaction_count
+             FROM public_chat_reactions
+             WHERE message_id IN (${placeholders})`
+          )
+            .bind(...ids)
+            .all();
+
+          for (const r of reactRows?.results || []) {
+            const mId = String(r.message_id);
+            if (!reactionsByMsg[mId]) reactionsByMsg[mId] = {};
+            reactionsByMsg[mId][r.reaction_key] = Number(r.reaction_count || 0);
+          }
+        }
+
+        const highlightRows = await env.DB.prepare(
+          `SELECT id, message_id, sender_name, highlight_text, chase_mode, created_at_epoch, expires_at_epoch
+           FROM public_chat_highlights
+           WHERE expires_at_epoch > ?
+           ORDER BY id DESC
+           LIMIT 5`
+        )
+          .bind(nowSec)
+          .all();
+
+        const enrichedMessages = messages.map(m => ({
+          id: m.id,
+          sender_name: m.sender_name,
+          message_text: m.message_text,
+          created_at_epoch: m.created_at_epoch,
+          expires_at_epoch: m.expires_at_epoch,
+          remaining_seconds: Math.max(0, Number(m.expires_at_epoch) - nowSec),
+          reactions: reactionsByMsg[String(m.id)] || {}
+        }));
+
+        const highlights = (highlightRows?.results || []).map(h => ({
+          id: h.id,
+          message_id: h.message_id,
+          sender_name: h.sender_name,
+          highlight_text: h.highlight_text,
+          chase_mode: Number(h.chase_mode) === 1,
+          created_at_epoch: h.created_at_epoch,
+          expires_at_epoch: h.expires_at_epoch,
+          remaining_seconds: Math.max(0, Number(h.expires_at_epoch) - nowSec)
+        }));
+
+        return Response.json({
+          server_now_epoch: nowSec,
+          messages: enrichedMessages,
+          highlights
+        });
+      } catch (err) {
+        return Response.json(
+          { error: "public_chat_load_failed", message: err?.message || "Failed to load public chat." },
+          { status: 500 }
+        );
+      }
+    }
+
+    // Public Chat: send a message saved for 3 hours (10,800 seconds)
+    if (url.pathname === "/api/public-chat/send" && request.method === "POST") {
+      try {
+        const body = await request.json().catch(() => ({}));
+        const messageText = String(body.message_text || "").trim();
+        const senderName = String(body.sender_name || "Learner").trim().slice(0, 40) || "Learner";
+        const senderSub = body.sender_sub ? String(body.sender_sub).trim().slice(0, 120) : null;
+        const deviceId = String(body.device_id || "").trim().slice(0, 120);
+
+        if (!messageText) {
+          return Response.json({ error: "empty_message", message: "Please enter a message." }, { status: 400 });
+        }
+
+        if (messageText.length > 600) {
+          return Response.json(
+            { error: "message_too_long", message: "Message must be 600 characters or fewer." },
+            { status: 400 }
+          );
+        }
+
+        const nowSec = Math.floor(Date.now() / 1000);
+        const expiresAtSec = nowSec + 3 * 60 * 60; // 3 hours
+
+        const ins = await env.DB.prepare(
+          `INSERT INTO public_chat_messages (
+            sender_name, sender_sub, device_id, message_text, created_at_epoch, expires_at_epoch
+          ) VALUES (?, ?, ?, ?, ?, ?)`
+        )
+          .bind(senderName, senderSub, deviceId, messageText, nowSec, expiresAtSec)
+          .run();
+
+        return Response.json(
+          {
+            success: true,
+            message: {
+              id: ins.meta?.last_row_id ?? null,
+              sender_name: senderName,
+              message_text: messageText,
+              created_at_epoch: nowSec,
+              expires_at_epoch: expiresAtSec,
+              remaining_seconds: 10800,
+              reactions: {}
+            }
+          },
+          { status: 201 }
+        );
+      } catch (err) {
+        return Response.json(
+          { error: "public_chat_send_failed", message: err?.message || "Failed to send message." },
+          { status: 500 }
+        );
+      }
+    }
+
+    // Public Chat: add/increment unlimited reactions on a message
+    if (url.pathname === "/api/public-chat/react" && request.method === "POST") {
+      try {
+        const body = await request.json().catch(() => ({}));
+        const messageId = Number(body.message_id);
+        const reactionKey = String(body.reaction || "").trim().slice(0, 24);
+
+        if (!Number.isInteger(messageId) || messageId <= 0 || !reactionKey) {
+          return Response.json(
+            { error: "invalid_reaction", message: "Valid message_id and reaction are required." },
+            { status: 400 }
+          );
+        }
+
+        const nowSec = Math.floor(Date.now() / 1000);
+        const msg = await env.DB.prepare(
+          `SELECT id FROM public_chat_messages WHERE id = ? AND expires_at_epoch > ? LIMIT 1`
+        )
+          .bind(messageId, nowSec)
+          .first();
+
+        if (!msg) {
+          return Response.json(
+            { error: "message_not_found", message: "Message not found or expired." },
+            { status: 404 }
+          );
+        }
+
+        await env.DB.prepare(
+          `INSERT INTO public_chat_reactions (message_id, reaction_key, reaction_count)
+           VALUES (?, ?, 1)
+           ON CONFLICT(message_id, reaction_key) DO UPDATE SET
+             reaction_count = reaction_count + 1`
+        )
+          .bind(messageId, reactionKey)
+          .run();
+
+        const reactRows = await env.DB.prepare(
+          `SELECT reaction_key, reaction_count FROM public_chat_reactions WHERE message_id = ?`
+        )
+          .bind(messageId)
+          .all();
+
+        const reactions = {};
+        for (const r of reactRows?.results || []) {
+          reactions[r.reaction_key] = Number(r.reaction_count || 0);
+        }
+
+        return Response.json({
+          success: true,
+          message_id: messageId,
+          reactions
+        });
+      } catch (err) {
+        return Response.json(
+          { error: "public_chat_react_failed", message: err?.message || "Failed to add reaction." },
+          { status: 500 }
+        );
+      }
+    }
+
+    // Public Chat: trigger 30-second top highlight / chasing giggled banner
+    if (url.pathname === "/api/public-chat/highlight" && request.method === "POST") {
+      try {
+        const body = await request.json().catch(() => ({}));
+        const messageId = body.message_id ? Number(body.message_id) : null;
+        const senderName = String(body.sender_name || "Learner").trim().slice(0, 40) || "Learner";
+        let highlightText = String(body.highlight_text || "").trim().slice(0, 240);
+        const chaseMode = body.chase_mode === false ? 0 : 1;
+
+        const nowSec = Math.floor(Date.now() / 1000);
+        const expiresAtSec = nowSec + 30; // stays on top for 30 seconds, then auto-removes
+
+        if (!highlightText && messageId && Number.isInteger(messageId) && messageId > 0) {
+          const foundMsg = await env.DB.prepare(
+            `SELECT sender_name, message_text FROM public_chat_messages WHERE id = ? LIMIT 1`
+          )
+            .bind(messageId)
+            .first();
+          if (foundMsg) {
+            highlightText = `${foundMsg.sender_name}: ${foundMsg.message_text}`.slice(0, 240);
+          }
+        }
+
+        if (!highlightText) {
+          highlightText = `${senderName} is giggling & highlighting the chat!`;
+        }
+
+        const ins = await env.DB.prepare(
+          `INSERT INTO public_chat_highlights (
+            message_id, sender_name, highlight_text, chase_mode, created_at_epoch, expires_at_epoch
+          ) VALUES (?, ?, ?, ?, ?, ?)`
+        )
+          .bind(
+            Number.isInteger(messageId) && messageId > 0 ? messageId : null,
+            senderName,
+            highlightText,
+            chaseMode,
+            nowSec,
+            expiresAtSec
+          )
+          .run();
+
+        return Response.json(
+          {
+            success: true,
+            highlight: {
+              id: ins.meta?.last_row_id ?? null,
+              message_id: Number.isInteger(messageId) && messageId > 0 ? messageId : null,
+              sender_name: senderName,
+              highlight_text: highlightText,
+              chase_mode: Boolean(chaseMode),
+              created_at_epoch: nowSec,
+              expires_at_epoch: expiresAtSec,
+              remaining_seconds: 30
+            }
+          },
+          { status: 201 }
+        );
+      } catch (err) {
+        return Response.json(
+          { error: "public_chat_highlight_failed", message: err?.message || "Failed to highlight message." },
+          { status: 500 }
+        );
+      }
+    }
+
     // Form U3 submission with anti-fraud check
     if (url.pathname === "/api/form-u3" && request.method === "POST") {
       try {
