@@ -40,33 +40,27 @@
     }
 
     @keyframes dropIn {
-      0% {
-        opacity: 0;
-        transform: translateY(-45px);
-      }
-      100% {
-        opacity: 1;
-        transform: translateY(0);
-      }
+      0% { opacity: 0; transform: translateY(-45px); }
+      100% { opacity: 1; transform: translateY(0); }
     }
 
     #status-box,
-    #form-u3-card,
+    #wizard-card,
     #profile-preview {
       opacity: 0;
-      transform: translateY(12px);
-      transition: opacity 0.35s ease, transform 0.35s ease;
-      background: rgba(15, 23, 42, 0.78);
+      transform: translateY(14px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      background: rgba(15, 23, 42, 0.82);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 16px;
-      padding: 20px 22px;
-      max-width: 640px;
+      border-radius: 18px;
+      padding: 24px 24px;
+      max-width: 560px;
       width: 100%;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.32);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
     }
 
     #status-box.visible,
-    #form-u3-card.visible,
+    #wizard-card.visible,
     #profile-preview.visible {
       opacity: 1;
       transform: translateY(0);
@@ -105,11 +99,11 @@
     }
 
     .recheck-btn,
-    .submit-btn,
+    .next-btn,
     .secondary-btn {
-      padding: 10px 18px;
+      padding: 11px 20px;
       border-radius: 10px;
-      font-size: 0.92rem;
+      font-size: 0.95rem;
       font-weight: 600;
       cursor: pointer;
       border: none;
@@ -125,41 +119,62 @@
 
     .recheck-btn:hover { background: rgba(255, 255, 255, 0.16); }
 
-    .form-title {
-      font-size: 1.35rem;
-      font-weight: 700;
-      margin-bottom: 4px;
-      color: #f8fafc;
-    }
-
-    .form-subtitle {
-      font-size: 0.9rem;
-      color: #94a3b8;
-      margin-bottom: 18px;
-    }
-
-    .field-group {
+    /* Magical Question Stage */
+    .progress-bar-wrap {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
       margin-bottom: 16px;
     }
 
-    .field-row {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #22c55e);
+      transition: width 0.35s ease;
     }
 
-    label {
-      display: block;
-      font-size: 0.92rem;
-      font-weight: 600;
-      color: #e2e8f0;
-      margin-bottom: 6px;
+    .step-indicator {
+      font-size: 0.82rem;
+      color: #94a3b8;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    #question-stage {
+      transition: opacity 0.32s ease, transform 0.32s ease;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #question-stage.magic-out {
+      opacity: 0;
+      transform: translateY(-14px) scale(0.98);
+      pointer-events: none;
+    }
+
+    #question-stage.magic-in {
+      opacity: 0;
+      transform: translateY(14px) scale(0.98);
+    }
+
+    .q-title {
+      font-size: 1.22rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 14px;
+      line-height: 1.4;
     }
 
     .hint {
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       color: #94a3b8;
-      margin-top: 4px;
+      margin-top: 8px;
+      line-height: 1.4;
     }
 
     input[type="text"],
@@ -168,12 +183,12 @@
     select,
     textarea {
       width: 100%;
-      padding: 11px 13px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(30, 41, 59, 0.9);
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(30, 41, 59, 0.92);
       color: #ffffff;
-      font-size: 0.95rem;
+      font-size: 1rem;
       font-family: inherit;
     }
 
@@ -182,51 +197,39 @@
     textarea:focus {
       outline: none;
       border-color: #38bdf8;
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
     }
 
     textarea {
-      min-height: 140px;
+      min-height: 135px;
       resize: vertical;
       line-height: 1.5;
     }
 
-    .radio-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 4px;
+    .option-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
     }
 
-    .radio-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 9px 14px;
-      border-radius: 10px;
-      background: rgba(30, 41, 59, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      cursor: pointer;
-      font-size: 0.9rem;
-      font-weight: 500;
-    }
-
-    .radio-pill input {
-      accent-color: #38bdf8;
-      cursor: pointer;
-    }
-
-    .sub-panel {
-      display: none;
-      background: rgba(30, 41, 59, 0.55);
-      border: 1px solid rgba(148, 163, 184, 0.22);
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      padding: 13px 16px;
       border-radius: 12px;
-      padding: 14px;
-      margin-top: 10px;
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.12s ease;
     }
 
-    .sub-panel.active {
-      display: block;
+    .option-btn:hover {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: #38bdf8;
+      transform: translateY(-1px);
     }
 
     .counter-row {
@@ -234,39 +237,42 @@
       justify-content: space-between;
       font-size: 0.82rem;
       color: #94a3b8;
-      margin-top: 5px;
+      margin-top: 6px;
     }
 
-    .counter-limit {
-      color: #f87171;
-      font-weight: 600;
+    .action-row {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
     }
 
-    .submit-btn {
-      width: 100%;
+    .next-btn {
       background: linear-gradient(135deg, #0ea5e9, #2563eb);
       color: #ffffff;
-      padding: 13px 20px;
-      font-size: 1rem;
-      margin-top: 8px;
+      min-width: 120px;
     }
 
-    .submit-btn:hover {
-      opacity: 0.94;
-    }
+    .next-btn:hover { opacity: 0.94; }
 
     .secondary-btn {
       background: rgba(255, 255, 255, 0.1);
       color: #ffffff;
       border: 1px solid rgba(255, 255, 255, 0.2);
-      margin-top: 14px;
     }
 
-    .feedback-msg {
-      margin-top: 12px;
-      font-size: 0.9rem;
-      line-height: 1.5;
-      color: #bae6fd;
+    .error-text {
+      color: #f87171;
+      font-size: 0.86rem;
+      margin-top: 8px;
+    }
+
+    /* Final Profile Card */
+    .form-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #f8fafc;
     }
 
     .birthday-banner {
@@ -282,15 +288,15 @@
 
     .profile-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: 1fr;
       gap: 10px;
       margin-top: 12px;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
     }
 
     .profile-item {
-      background: rgba(30, 41, 59, 0.7);
-      padding: 10px 12px;
+      background: rgba(30, 41, 59, 0.72);
+      padding: 11px 14px;
       border-radius: 10px;
     }
 
@@ -298,7 +304,13 @@
       display: block;
       font-size: 0.76rem;
       color: #94a3b8;
-      margin-bottom: 2px;
+      margin-bottom: 3px;
+    }
+
+    .sync-status {
+      font-size: 0.85rem;
+      color: #86efac;
+      margin-top: 10px;
     }
   </style>
 </head>
@@ -306,181 +318,33 @@
 
   <h1 id="welcome-text" aria-label="Hello, welcome to Learning Path"></h1>
 
-  <!-- Step 2: Connection Status Box -->
+  <!-- Step 2: Real Connection Status -->
   <div id="status-box" aria-live="polite">
     <div id="checking-msg"></div>
     <div id="result-area"></div>
   </div>
 
-  <!-- Step 3: Form U3 -->
-  <section id="form-u3-card" aria-label="Form U3">
-    <h2 class="form-title">Form U3 — Student Profile</h2>
-    <p class="form-subtitle">Complete your details for Learning Path.</p>
-
-    <form id="form-u3" novalidate>
-      <!-- 1. Sweet Name -->
-      <div class="field-group">
-        <label for="sweet_name">1. What is your sweet name?</label>
-        <input type="text" id="sweet_name" name="sweet_name" placeholder="Enter your sweet name" required />
-      </div>
-
-      <!-- 2. School or College -->
-      <div class="field-group">
-        <label>2. Which (School / College)?</label>
-        <div class="radio-row">
-          <label class="radio-pill">
-            <input type="radio" name="institution_type" value="School" required />
-            School
-          </label>
-          <label class="radio-pill">
-            <input type="radio" name="institution_type" value="College" required />
-            College
-          </label>
-        </div>
-      </div>
-
-      <!-- 3. Government or Private (kept strictly separate by School vs College) -->
-      <div class="field-group">
-        <label>3. Is it Government or Private?</label>
-        <div id="school-category-panel" class="sub-panel">
-          <div class="hint" style="margin-top:0; margin-bottom:8px;">School options:</div>
-          <div class="radio-row">
-            <label class="radio-pill">
-              <input type="radio" name="school_category" value="Government School" />
-              Government School
-            </label>
-            <label class="radio-pill">
-              <input type="radio" name="school_category" value="Private School" />
-              Private School
-            </label>
-          </div>
-        </div>
-
-        <div id="college-category-panel" class="sub-panel">
-          <div class="hint" style="margin-top:0; margin-bottom:8px;">College options:</div>
-          <div class="radio-row">
-            <label class="radio-pill">
-              <input type="radio" name="college_category" value="Government College" />
-              Government College
-            </label>
-            <label class="radio-pill">
-              <input type="radio" name="college_category" value="Private College" />
-              Private College
-            </label>
-          </div>
-        </div>
-
-        <div id="category-placeholder" class="hint">Select School or College in Question 2 first.</div>
-      </div>
-
-      <!-- 4. School Section vs College Section (separate fields, never mixed) -->
-      <div class="field-group">
-        <label>4. Does your School / College have a Section? If so, please enter your Section.</label>
-
-        <div id="school-section-panel" class="sub-panel">
-          <label for="school_section">School Section (optional)</label>
-          <input type="text" id="school_section" name="school_section" placeholder="e.g., A, B, Rose" />
-        </div>
-
-        <div id="college-section-panel" class="sub-panel">
-          <label for="college_section">College Section (optional)</label>
-          <input type="text" id="college_section" name="college_section" placeholder="e.g., Sec-1, B.Sc-A" />
-        </div>
-
-        <div id="section-placeholder" class="hint">Select School or College in Question 2 to enter its section.</div>
-      </div>
-
-      <!-- 5. Father Name, Mother Name & Profile Display Choice -->
-      <div class="field-group">
-        <div class="field-row">
-          <div>
-            <label for="father_name">5a. Father Name</label>
-            <input type="text" id="father_name" name="father_name" placeholder="Enter father's name" required />
-          </div>
-          <div>
-            <label for="mother_name">5b. Mother Name</label>
-            <input type="text" id="mother_name" name="mother_name" placeholder="Enter mother's name" required />
-          </div>
-        </div>
-
-        <div style="margin-top: 12px;">
-          <label>5c. Which parent do you choose to show in your profile?</label>
-          <div class="radio-row">
-            <label class="radio-pill">
-              <input type="radio" name="profile_parent_choice" value="Father" required />
-              Father
-            </label>
-            <label class="radio-pill">
-              <input type="radio" name="profile_parent_choice" value="Mother" required />
-              Mother
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <!-- 6. Favourite Subject -->
-      <div class="field-group">
-        <label for="subject_liking">6. Which Subject is your favourite?</label>
-        <input type="text" id="subject_liking" name="subject_liking" placeholder="e.g., Mathematics, Science, English, History" required />
-      </div>
-
-      <!-- 7. How did you find us? -->
-      <div class="field-group">
-        <label for="finding_us">7. How did you find us?</label>
-        <select id="finding_us" name="finding_us" required>
-          <option value="">-- Choose an option --</option>
-          <option value="Friends">Friends</option>
-          <option value="Family">Family</option>
-          <option value="Teacher">Teacher</option>
-          <option value="School">School</option>
-          <option value="Google search">Google search</option>
-          <option value="Facebook">Facebook</option>
-          <option value="Whatsapp">Whatsapp</option>
-          <option value="YouTube">YouTube</option>
-          <option value="ChatGpt">ChatGpt</option>
-          <option value="Gemini">Gemini</option>
-          <option value="Meta Ai">Meta Ai</option>
-        </select>
-      </div>
-
-      <!-- 8. Sweet Age & Date of Birth -->
-      <div class="field-group">
-        <div class="field-row">
-          <div>
-            <label for="entered_age">8a. What is your sweet age?</label>
-            <input type="number" id="entered_age" name="entered_age" min="3" max="120" placeholder="Enter your age" required />
-          </div>
-          <div>
-            <label for="dob">8b. What is your Date of Birth?</label>
-            <input type="date" id="dob" name="dob" required />
-          </div>
-        </div>
-        <div class="hint" id="live-age-preview">
-          Your age automatically increases by +1 every year on your Date of Birth, with a special birthday greeting on your birthday!
-        </div>
-      </div>
-
-      <!-- 9. Description (max 2000 words) -->
-      <div class="field-group">
-        <label for="description">9. Tell us (max 2000 words) what you would like to do after studies</label>
-        <textarea id="description" name="description" placeholder="Write your goals and plans after studies (up to 2,000 words)..." required></textarea>
-        <div class="counter-row">
-          <span id="word-count">0 / 2000 words</span>
-          <span id="word-warning"></span>
-        </div>
-      </div>
-
-      <button type="submit" class="submit-btn">Save Form U3</button>
-      <div id="form-feedback" class="feedback-msg" aria-live="polite"></div>
-    </form>
+  <!-- Step 3: Magical One-Question-at-a-Time Form U3 -->
+  <section id="wizard-card" style="display:none;" aria-label="Form U3">
+    <div class="progress-bar-wrap">
+      <div id="progress-fill" class="progress-bar-fill"></div>
+    </div>
+    <div class="step-indicator">
+      <span id="step-label">Question 1</span>
+      <span>Max 200 words per answer</span>
+    </div>
+    <div id="question-stage"></div>
   </section>
 
-  <!-- Saved Profile Preview -->
-  <section id="profile-preview" aria-label="Saved Profile">
+  <!-- Final Saved Profile (Appears ONLY after every question is completed) -->
+  <section id="profile-preview" style="display:none;" aria-label="Saved Student Profile">
     <div id="birthday-greeting"></div>
-    <h3 class="form-title">Saved Student Profile</h3>
+    <h2 class="form-title">Saved Student Profile</h2>
     <div id="profile-details" class="profile-grid"></div>
-    <button type="button" id="edit-form-btn" class="secondary-btn">Edit / Fill Again</button>
+    <div id="sync-status" class="sync-status"></div>
+    <div class="action-row" style="justify-content: flex-start;">
+      <button type="button" id="edit-form-btn" class="secondary-btn">Edit / Fill Again</button>
+    </div>
   </section>
 
   <script>
@@ -490,7 +354,10 @@
     const statusBox = document.getElementById("status-box");
     const checkingMsg = document.getElementById("checking-msg");
     const resultArea = document.getElementById("result-area");
-    const formCard = document.getElementById("form-u3-card");
+    const wizardCard = document.getElementById("wizard-card");
+    const questionStage = document.getElementById("question-stage");
+    const stepLabel = document.getElementById("step-label");
+    const progressFill = document.getElementById("progress-fill");
     const profilePreview = document.getElementById("profile-preview");
 
     const words = message.split(" ");
@@ -520,7 +387,7 @@
       }
     });
 
-    // --- Step 2: Real Network & Speed Check ---
+    // --- Step 2: Real Connection & Speed Check ---
     function detectNetworkSource() {
       const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
       if (!navigator.onLine) return "Offline (No Internet)";
@@ -599,50 +466,393 @@
       }
     }
 
-    // --- Step 3: Form U3 Logic ---
-    const instRadios = document.querySelectorAll('input[name="institution_type"]');
-    const schoolCatPanel = document.getElementById("school-category-panel");
-    const collegeCatPanel = document.getElementById("college-category-panel");
-    const catPlaceholder = document.getElementById("category-placeholder");
+    // --- Step 3: Magical One-by-One Form U3 Wizard ---
+    const MAX_WORDS_PER_QUESTION = 200;
+    let formData = {
+      sweet_name: "",
+      institution_type: "",
+      institution_category: "",
+      school_section: null,
+      college_section: null,
+      father_name: "",
+      mother_name: "",
+      profile_parent_choice: "",
+      subject_liking: "",
+      finding_us: "",
+      entered_age: "",
+      dob: "",
+      description: ""
+    };
 
-    const schoolSecPanel = document.getElementById("school-section-panel");
-    const collegeSecPanel = document.getElementById("college-section-panel");
-    const secPlaceholder = document.getElementById("section-placeholder");
+    let currentStepIndex = 0;
+    let isTransitioning = false;
 
-    const schoolSectionInput = document.getElementById("school_section");
-    const collegeSectionInput = document.getElementById("college_section");
-    const dobInput = document.getElementById("dob");
-    const liveAgePreview = document.getElementById("live-age-preview");
-    const descInput = document.getElementById("description");
-    const wordCountEl = document.getElementById("word-count");
-    const wordWarningEl = document.getElementById("word-warning");
-    const formEl = document.getElementById("form-u3");
-    const feedbackEl = document.getElementById("form-feedback");
+    function getActiveSteps() {
+      const steps = [
+        {
+          key: "sweet_name",
+          title: "1. What is your sweet name?",
+          type: "text",
+          placeholder: "Type your sweet name...",
+          required: true
+        },
+        {
+          key: "institution_type",
+          title: "2. Which (School / College)?",
+          type: "choice",
+          options: ["School", "College"]
+        }
+      ];
 
-    function updateInstitutionPanels(type) {
-      catPlaceholder.style.display = "none";
-      secPlaceholder.style.display = "none";
+      if (formData.institution_type === "College") {
+        steps.push({
+          key: "institution_category",
+          title: "3. Is your College Government or Private?",
+          type: "choice",
+          options: ["Government College", "Private College"]
+        });
+        steps.push({
+          key: "college_section",
+          title: "4. Does your College have a Section? If so, enter your College Section.",
+          type: "text",
+          placeholder: "e.g., Sec-1, B.Sc-A (or leave blank and tap Next)",
+          required: false
+        });
+      } else {
+        steps.push({
+          key: "institution_category",
+          title: "3. Is your School Government or Private?",
+          type: "choice",
+          options: ["Government School", "Private School"]
+        });
+        steps.push({
+          key: "school_section",
+          title: "4. Does your School have a Section? If so, enter your School Section.",
+          type: "text",
+          placeholder: "e.g., A, B, Rose (or leave blank and tap Next)",
+          required: false
+        });
+      }
 
-      if (type === "School") {
-        schoolCatPanel.classList.add("active");
-        collegeCatPanel.classList.remove("active");
-        schoolSecPanel.classList.add("active");
-        collegeSecPanel.classList.remove("active");
-        collegeSectionInput.value = "";
-        document.querySelectorAll('input[name="college_category"]').forEach(r => (r.checked = false));
-      } else if (type === "College") {
-        collegeCatPanel.classList.add("active");
-        schoolCatPanel.classList.remove("active");
-        collegeSecPanel.classList.add("active");
-        schoolSecPanel.classList.remove("active");
-        schoolSectionInput.value = "";
-        document.querySelectorAll('input[name="school_category"]').forEach(r => (r.checked = false));
+      steps.push(
+        {
+          key: "father_name",
+          title: "5a. What is your Father Name?",
+          type: "text",
+          placeholder: "Type your father's name...",
+          required: true
+        },
+        {
+          key: "mother_name",
+          title: "5b. What is your Mother Name?",
+          type: "text",
+          placeholder: "Type your mother's name...",
+          required: true
+        },
+        {
+          key: "profile_parent_choice",
+          title: "5c. Which Parent do you choose to show in your profile?",
+          type: "choice",
+          options: ["Father", "Mother"]
+        },
+        {
+          key: "subject_liking",
+          title: "6. Which Subject is your favourite?",
+          type: "text",
+          placeholder: "e.g., Mathematics, English, Science...",
+          required: true
+        },
+        {
+          key: "finding_us",
+          title: "7. How did you find us?",
+          type: "select",
+          options: [
+            "Friends",
+            "Family",
+            "Teacher",
+            "School",
+            "Google search",
+            "Facebook",
+            "Whatsapp",
+            "YouTube",
+            "ChatGpt",
+            "Gemini",
+            "Meta Ai"
+          ]
+        },
+        {
+          key: "entered_age",
+          title: "8a. What is your sweet age?",
+          type: "number",
+          placeholder: "Enter your age (e.g., 16)",
+          required: true
+        },
+        {
+          key: "dob",
+          title: "8b. What is your Date of Birth?",
+          type: "date",
+          required: true
+        },
+        {
+          key: "description",
+          title: "9. Tell us (max 200 words) what you would like to do after studies",
+          type: "textarea",
+          placeholder: "Write your goal after studies...",
+          required: true
+        }
+      );
+
+      return steps;
+    }
+
+    function countWords(str) {
+      const trimmed = String(str || "").trim();
+      return trimmed ? trimmed.split(/\s+/).length : 0;
+    }
+
+    function enforceWordLimit(rawText) {
+      const tokens = rawText.trim().split(/\s+/).filter(Boolean);
+      if (tokens.length > MAX_WORDS_PER_QUESTION) {
+        return {
+          text: tokens.slice(0, MAX_WORDS_PER_QUESTION).join(" "),
+          count: MAX_WORDS_PER_QUESTION,
+          hitLimit: true
+        };
+      }
+      // Auto-trigger when 200th word is finished with trailing whitespace or exact 200 words typed
+      const finished200 = tokens.length === MAX_WORDS_PER_QUESTION && /\s$/.test(rawText);
+      return {
+        text: rawText,
+        count: tokens.length,
+        hitLimit: finished200
+      };
+    }
+
+    function magicTransition(callback) {
+      if (isTransitioning) return;
+      isTransitioning = true;
+      questionStage.classList.add("magic-out");
+
+      setTimeout(() => {
+        callback();
+        questionStage.classList.remove("magic-out");
+        questionStage.classList.add("magic-in");
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            questionStage.classList.remove("magic-in");
+            isTransitioning = false;
+          });
+        });
+      }, 310);
+    }
+
+    function advanceStep(value) {
+      const steps = getActiveSteps();
+      const step = steps[currentStepIndex];
+
+      if (step.key === "institution_type") {
+        formData.institution_type = value;
+        if (value === "School") {
+          formData.college_section = null;
+        } else {
+          formData.school_section = null;
+        }
+      } else if (step.key === "school_section" || step.key === "college_section") {
+        formData[step.key] = value ? String(value).trim() : null;
+      } else if (step.key === "entered_age") {
+        formData.entered_age = parseInt(value, 10);
+      } else {
+        formData[step.key] = String(value).trim();
+      }
+
+      const updatedSteps = getActiveSteps();
+      if (currentStepIndex + 1 < updatedSteps.length) {
+        magicTransition(() => {
+          currentStepIndex += 1;
+          renderCurrentStep();
+        });
+      } else {
+        magicTransition(() => {
+          finishAndSaveForm();
+        });
       }
     }
 
-    instRadios.forEach(radio => {
-      radio.addEventListener("change", () => updateInstitutionPanels(radio.value));
-    });
+    function renderCurrentStep() {
+      const steps = getActiveSteps();
+      const step = steps[currentStepIndex];
+      const total = steps.length;
+
+      stepLabel.textContent = `Question ${currentStepIndex + 1} of ${total}`;
+      progressFill.style.width = `${Math.round(((currentStepIndex + 1) / total) * 100)}%`;
+
+      const existingVal = formData[step.key] ?? "";
+
+      if (step.type === "choice") {
+        questionStage.innerHTML = `
+          <div class="q-title">${step.title}</div>
+          <div class="option-grid">
+            ${step.options
+              .map(
+                opt => `<button type="button" class="option-btn" data-val="${escapeHtml(opt)}">${escapeHtml(opt)}</button>`
+              )
+              .join("")}
+          </div>
+          <div class="hint">Tap an option to automatically continue.</div>
+        `;
+
+        questionStage.querySelectorAll(".option-btn").forEach(btn => {
+          btn.addEventListener("click", () => advanceStep(btn.getAttribute("data-val")));
+        });
+        return;
+      }
+
+      if (step.type === "select") {
+        questionStage.innerHTML = `
+          <div class="q-title">${step.title}</div>
+          <select id="step-input">
+            <option value="">-- Choose an option --</option>
+            ${step.options
+              .map(
+                opt =>
+                  `<option value="${escapeHtml(opt)}" ${existingVal === opt ? "selected" : ""}>${escapeHtml(opt)}</option>`
+              )
+              .join("")}
+          </select>
+          <div class="hint">Select an option to automatically move to the next question.</div>
+        `;
+
+        const sel = document.getElementById("step-input");
+        sel.focus();
+        sel.addEventListener("change", () => {
+          if (sel.value) advanceStep(sel.value);
+        });
+        return;
+      }
+
+      if (step.type === "date") {
+        questionStage.innerHTML = `
+          <div class="q-title">${step.title}</div>
+          <input type="date" id="step-input" value="${escapeHtml(existingVal)}" />
+          <div id="dob-hint" class="hint">Your age automatically increases +1 every year on your DOB!</div>
+          <div id="step-error" class="error-text"></div>
+          <div class="action-row">
+            <button type="button" id="step-next-btn" class="next-btn">Next</button>
+          </div>
+        `;
+
+        const dateEl = document.getElementById("step-input");
+        const errEl = document.getElementById("step-error");
+        dateEl.focus();
+
+        dateEl.addEventListener("change", () => {
+          if (dateEl.value) {
+            advanceStep(dateEl.value);
+          }
+        });
+
+        document.getElementById("step-next-btn").addEventListener("click", () => {
+          if (!dateEl.value) {
+            errEl.textContent = "Please choose your Date of Birth.";
+            return;
+          }
+          advanceStep(dateEl.value);
+        });
+        return;
+      }
+
+      if (step.type === "number") {
+        questionStage.innerHTML = `
+          <div class="q-title">${step.title}</div>
+          <input type="number" id="step-input" min="3" max="120" placeholder="${escapeHtml(step.placeholder)}" value="${escapeHtml(existingVal)}" />
+          <div id="step-error" class="error-text"></div>
+          <div class="action-row">
+            <button type="button" id="step-next-btn" class="next-btn">Next</button>
+          </div>
+        `;
+
+        const numEl = document.getElementById("step-input");
+        const errEl = document.getElementById("step-error");
+        numEl.focus();
+
+        const submitNum = () => {
+          const val = parseInt(numEl.value, 10);
+          if (!val || val < 3 || val > 120) {
+            errEl.textContent = "Please enter a valid age.";
+            return;
+          }
+          advanceStep(val);
+        };
+
+        numEl.addEventListener("keydown", e => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            submitNum();
+          }
+        });
+        document.getElementById("step-next-btn").addEventListener("click", submitNum);
+        return;
+      }
+
+      // Text or Textarea (with 200-word auto-advance + Next button)
+      const isTextarea = step.type === "textarea";
+      const inputHtml = isTextarea
+        ? `<textarea id="step-input" placeholder="${escapeHtml(step.placeholder)}">${escapeHtml(existingVal)}</textarea>`
+        : `<input type="text" id="step-input" placeholder="${escapeHtml(step.placeholder)}" value="${escapeHtml(existingVal)}" />`;
+
+      questionStage.innerHTML = `
+        <div class="q-title">${step.title}</div>
+        ${inputHtml}
+        <div class="counter-row">
+          <span id="word-counter">${countWords(existingVal)} / ${MAX_WORDS_PER_QUESTION} words</span>
+          <span>Reaching 200 words auto-advances</span>
+        </div>
+        <div id="step-error" class="error-text"></div>
+        <div class="action-row">
+          <button type="button" id="step-next-btn" class="next-btn">${
+            currentStepIndex === total - 1 ? "Finish & Save" : "Next"
+          }</button>
+        </div>
+      `;
+
+      const inputEl = document.getElementById("step-input");
+      const counterEl = document.getElementById("word-counter");
+      const errEl = document.getElementById("step-error");
+      inputEl.focus();
+
+      inputEl.addEventListener("input", () => {
+        const res = enforceWordLimit(inputEl.value);
+        if (inputEl.value !== res.text) {
+          inputEl.value = res.text;
+        }
+        counterEl.textContent = `${res.count} / ${MAX_WORDS_PER_QUESTION} words`;
+
+        if (res.hitLimit) {
+          advanceStep(res.text);
+        }
+      });
+
+      const submitText = () => {
+        const val = inputEl.value.trim();
+        if (step.required && !val) {
+          errEl.textContent = "Please enter your answer before clicking Next.";
+          return;
+        }
+        advanceStep(val);
+      };
+
+      if (!isTextarea) {
+        inputEl.addEventListener("keydown", e => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            submitText();
+          }
+        });
+      }
+
+      document.getElementById("step-next-btn").addEventListener("click", submitText);
+    }
 
     function calculateAgeAndBirthday(dobString, refDate = new Date()) {
       if (!dobString) return null;
@@ -669,48 +879,42 @@
       return { currentAge: Math.max(currentAge, 0), isBirthdayToday };
     }
 
-    dobInput.addEventListener("change", () => {
-      const info = calculateAgeAndBirthday(dobInput.value);
-      if (!info) return;
-      liveAgePreview.innerHTML = info.isBirthdayToday
-        ? `Calculated current age: <strong>${info.currentAge}</strong> — <strong>Happy Birthday from Learning Path team!</strong>`
-        : `Calculated current age from DOB: <strong>${info.currentAge}</strong> (automatically increases +1 every year on your birthday).`;
-    });
+    async function finishAndSaveForm() {
+      localStorage.setItem("learning_path_form_u3", JSON.stringify(formData));
+      renderProfile(formData, "Saving to Cloudflare D1...");
 
-    function countWords(text) {
-      const trimmed = text.trim();
-      if (!trimmed) return 0;
-      return trimmed.split(/\s+/).length;
+      try {
+        const res = await fetch("/api/form-u3", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(formData)
+        });
+        const syncEl = document.getElementById("sync-status");
+        if (res.ok) {
+          syncEl.textContent = "Saved permanently to Cloudflare D1!";
+        } else {
+          syncEl.textContent = "Saved on device (D1 returned status " + res.status + ").";
+        }
+      } catch (_) {
+        document.getElementById("sync-status").textContent = "Saved on device.";
+      }
     }
 
-    descInput.addEventListener("input", () => {
-      const wordsArr = descInput.value.trim().split(/\s+/).filter(Boolean);
-      if (wordsArr.length > 2000) {
-        descInput.value = wordsArr.slice(0, 2000).join(" ");
-        wordWarningEl.textContent = "Max 2,000 words reached";
-        wordWarningEl.className = "counter-limit";
-      } else {
-        wordWarningEl.textContent = "";
-        wordWarningEl.className = "";
-      }
-      const finalCount = countWords(descInput.value);
-      wordCountEl.textContent = `${finalCount} / 2000 words`;
-    });
-
-    function renderProfile(data) {
+    function renderProfile(data, statusNote = "") {
       const ageInfo = calculateAgeAndBirthday(data.dob);
       const displayedAge = ageInfo ? ageInfo.currentAge : data.entered_age;
       const isBirthday = ageInfo ? ageInfo.isBirthdayToday : false;
 
-      const chosenParentLabel = data.profile_parent_choice === "Mother" ? "Mother Name (Shown)" : "Father Name (Shown)";
-      const chosenParentValue = data.profile_parent_choice === "Mother" ? data.mother_name : data.father_name;
+      const chosenParentLabel =
+        data.profile_parent_choice === "Mother" ? "Mother Name (Shown)" : "Father Name (Shown)";
+      const chosenParentValue =
+        data.profile_parent_choice === "Mother" ? data.mother_name : data.father_name;
       const sectionDisplay =
         data.institution_type === "School"
           ? data.school_section || "None"
           : data.college_section || "None";
 
-      const birthdayBox = document.getElementById("birthday-greeting");
-      birthdayBox.innerHTML = isBirthday
+      document.getElementById("birthday-greeting").innerHTML = isBirthday
         ? `<div class="birthday-banner">Happy Birthday from Learning Path team! 🎉</div>`
         : "";
 
@@ -726,17 +930,21 @@
         <div class="profile-item"><span>How Found Us</span>${escapeHtml(data.finding_us)}</div>
         <div class="profile-item"><span>Current Age (Auto DOB)</span>${displayedAge} yrs (Entered: ${escapeHtml(String(data.entered_age))})</div>
         <div class="profile-item"><span>Date of Birth</span>${escapeHtml(data.dob)}</div>
-        <div class="profile-item" style="grid-column: 1 / -1;"><span>After Studies Goal</span>${escapeHtml(data.description)}</div>
+        <div class="profile-item"><span>After Studies Goal</span>${escapeHtml(data.description)}</div>
       `;
 
-      formCard.classList.remove("visible");
-      formCard.style.display = "none";
+      if (statusNote) {
+        document.getElementById("sync-status").textContent = statusNote;
+      }
+
+      wizardCard.classList.remove("visible");
+      wizardCard.style.display = "none";
       profilePreview.style.display = "block";
       requestAnimationFrame(() => profilePreview.classList.add("visible"));
     }
 
     function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({
+      return String(str ?? "").replace(/[&<>"']/g, m => ({
         "&": "&amp;",
         "<": "&lt;",
         ">": "&gt;",
@@ -745,105 +953,33 @@
       }[m]));
     }
 
-    formEl.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      feedbackEl.textContent = "";
-
-      const sweetName = document.getElementById("sweet_name").value.trim();
-      const instEl = document.querySelector('input[name="institution_type"]:checked');
-      const institutionType = instEl ? instEl.value : "";
-
-      const catEl =
-        institutionType === "School"
-          ? document.querySelector('input[name="school_category"]:checked')
-          : institutionType === "College"
-          ? document.querySelector('input[name="college_category"]:checked')
-          : null;
-      const institutionCategory = catEl ? catEl.value : "";
-
-      const schoolSection = institutionType === "School" ? schoolSectionInput.value.trim() || null : null;
-      const collegeSection = institutionType === "College" ? collegeSectionInput.value.trim() || null : null;
-
-      const fatherName = document.getElementById("father_name").value.trim();
-      const motherName = document.getElementById("mother_name").value.trim();
-      const parentChoiceEl = document.querySelector('input[name="profile_parent_choice"]:checked');
-      const profileParentChoice = parentChoiceEl ? parentChoiceEl.value : "";
-
-      const subjectLiking = document.getElementById("subject_liking").value.trim();
-      const findingUs = document.getElementById("finding_us").value;
-      const enteredAge = parseInt(document.getElementById("entered_age").value, 10);
-      const dob = document.getElementById("dob").value;
-      const description = descInput.value.trim();
-
-      if (!sweetName || !institutionType || !institutionCategory || !fatherName || !motherName || !profileParentChoice || !subjectLiking || !findingUs || !enteredAge || !dob || !description) {
-        feedbackEl.textContent = "Please fill in all required fields before submitting.";
-        return;
-      }
-
-      if (countWords(description) > 2000) {
-        feedbackEl.textContent = "Description must be 2,000 words or fewer.";
-        return;
-      }
-
-      const payload = {
-        sweet_name: sweetName,
-        institution_type: institutionType,
-        institution_category: institutionCategory,
-        school_section: schoolSection,
-        college_section: collegeSection,
-        father_name: fatherName,
-        mother_name: motherName,
-        profile_parent_choice: profileParentChoice,
-        subject_liking: subjectLiking,
-        finding_us: findingUs,
-        entered_age: enteredAge,
-        dob: dob,
-        description: description
-      };
-
-      localStorage.setItem("learning_path_form_u3", JSON.stringify(payload));
-
-      try {
-        const res = await fetch("/api/form-u3", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        if (res.ok) {
-          feedbackEl.textContent = "Saved to Cloudflare D1!";
-        } else {
-          feedbackEl.textContent = "Saved locally; connect /api/form-u3 Worker route to sync directly to D1.";
-        }
-      } catch (_) {
-        feedbackEl.textContent = "Saved locally; connect /api/form-u3 Worker route to sync directly to D1.";
-      }
-
-      renderProfile(payload);
-    });
-
     document.getElementById("edit-form-btn").addEventListener("click", () => {
+      currentStepIndex = 0;
       profilePreview.classList.remove("visible");
       profilePreview.style.display = "none";
-      formCard.style.display = "block";
-      requestAnimationFrame(() => formCard.classList.add("visible"));
+      wizardCard.style.display = "block";
+      renderCurrentStep();
+      requestAnimationFrame(() => wizardCard.classList.add("visible"));
     });
 
-    // Restore saved profile if already filled in this browser
+    // Check if student already completed the form previously
     const savedLocal = localStorage.getItem("learning_path_form_u3");
     if (savedLocal) {
       try {
-        const parsed = JSON.parse(savedLocal);
+        formData = { ...formData, ...JSON.parse(savedLocal) };
         profilePreview.style.display = "block";
-        renderProfile(parsed);
+        renderProfile(formData);
       } catch (_) {}
     }
 
-    // Trigger Step 2 right after Step 1 finishes, and reveal Form U3 smoothly
+    // Start Step 2 + reveal Step 3 wizard right after letters finish dropping
     const totalAnimationMs = ((Math.max(letterIndex - 1, 0) * stepDelay) + animDuration) * 1000;
     setTimeout(() => {
       runRealConnectionCheck();
       if (!savedLocal) {
-        formCard.classList.add("visible");
+        wizardCard.style.display = "block";
+        renderCurrentStep();
+        requestAnimationFrame(() => wizardCard.classList.add("visible"));
       }
     }, totalAnimationMs);
   </script>
