@@ -1,9 +1,10 @@
 {
+  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "learning-path",
   "main": "src/index.js",
-  "compatibility_date": "2026-11-29",
+  "compatibility_date": "2025-09-27",
   "assets": {
-    "directory": "./",
+    "directory": ".",
     "binding": "ASSETS"
   },
   "d1_databases": [
@@ -12,5 +13,8 @@
       "database_name": "learning-path-db",
       "database_id": "5b2447b3-864d-4c4b-9fe6-6bfc7f29ee07"
     }
-  ]
+  ],
+  "ai": {
+    "binding": "AI"
+  }
 }
