@@ -17,11 +17,11 @@ export default {
           return Response.json({ error: "Missing device_id" }, { status: 400 });
         }
 
-        // Anti-fraud check: same device, same IP, or same network
+        // Anti-fraud check: block if same device_id or same ip_address already registered
         const existing = await env.DB.prepare(
-          `SELECT id FROM form_u3 WHERE device_id = ? OR ip_address = ? OR network_info = ? LIMIT 1`
+          `SELECT id FROM form_u3 WHERE device_id = ? OR ip_address = ? LIMIT 1`
         )
-          .bind(deviceId, clientIp, networkInfo)
+          .bind(deviceId, clientIp)
           .first();
 
         if (existing) {
@@ -29,7 +29,7 @@ export default {
             {
               error: "duplicate_account",
               message:
-                "An account is already registered on this device, IP address, or network. Multiple accounts are not allowed."
+                "An account is already registered on this device or IP address. Multiple accounts are not allowed."
             },
             { status: 409 }
           );
@@ -129,7 +129,7 @@ export default {
             {
               error: "duplicate_account",
               message:
-                "An account is already registered on this device, IP address, or network."
+                "An account is already registered on this device or IP address."
             },
             { status: 409 }
           );
