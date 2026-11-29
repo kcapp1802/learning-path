@@ -426,8 +426,23 @@ export default {
           .bind(deviceId, clientIp)
           .first();
 
+        const now = new Date();
+        const serverTimeIst = now.toLocaleString("en-IN", {
+          timeZone: "Asia/Kolkata",
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: true
+        });
+
         const liveContext = {
           currentStep: "Step 7 — Main Diagnosed",
+          serverTimeUtc: now.toISOString(),
+          serverTimeIst,
           ipAddress: clientIp,
           deviceId,
           browserContext,
@@ -439,7 +454,7 @@ export default {
           {
             role: "system",
             content:
-              `You are Nugr, a conversational AI assistant inside Learning Path on Step 7 (Main Diagnosed). Answer general questions, chat naturally, help with steps/problems, and use Live Context when asked about the user's IP, device, connection, or saved profile.\n\nLive Context:\n${JSON.stringify(liveContext)}`
+              `You are Nugr, a helpful conversational AI assistant inside Learning Path on Step 7 (Main Diagnosed). Always give a direct, helpful text response. Answer general questions, chat naturally, help with steps/problems, and use Live Context when asked about time/date, IP, device, connection, or saved profile.\n\nLive Context:\n${JSON.stringify(liveContext)}`
           },
           ...history
             .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
@@ -452,18 +467,50 @@ export default {
 
         const aiResp = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
           messages,
-          max_tokens: 800,
+          max_tokens: 1200,
           temperature: 0.7
         });
+
+        function extractContentValue(val) {
+          if (!val) return "";
+          if (typeof val === "string") return val;
+          if (Array.isArray(val)) {
+            return val.map(part => extractContentValue(part)).join("");
+          }
+          if (typeof val === "object") {
+            return String(
+              val.text ||
+                val.content ||
+                val.value ||
+                val.reasoning_content ||
+                val.reasoning ||
+                ""
+            );
+          }
+          return "";
+        }
+
+        const firstChoice = Array.isArray(aiResp?.choices) ? aiResp.choices[0] : null;
+        const choiceMsg = firstChoice?.message || {};
+        const choiceText = [
+          extractContentValue(choiceMsg.content),
+          extractContentValue(firstChoice?.text),
+          extractContentValue(choiceMsg.reasoning_content),
+          extractContentValue(choiceMsg.reasoning)
+        ]
+          .filter(Boolean)
+          .join("\n")
+          .trim();
 
         const candidateText = Array.isArray(aiResp?.candidates)
           ? aiResp.candidates
               .map(cand =>
                 Array.isArray(cand?.content?.parts)
                   ? cand.content.parts.map(p => p?.text || "").join("")
-                  : cand?.content?.text || cand?.text || ""
+                  : extractContentValue(cand?.content || cand?.text)
               )
               .join("")
+              .trim()
           : "";
 
         const outputText = Array.isArray(aiResp?.output)
@@ -471,25 +518,22 @@ export default {
               .map(item =>
                 Array.isArray(item?.content)
                   ? item.content.map(c => c?.text || "").join("")
-                  : item?.text || ""
+                  : extractContentValue(item?.text || item?.content)
               )
               .join("")
-          : "";
-
-        const choiceText = Array.isArray(aiResp?.choices)
-          ? aiResp.choices.map(c => c?.message?.content || c?.text || "").join("")
+              .trim()
           : "";
 
         const replyText =
           typeof aiResp === "string"
             ? aiResp.trim()
             : String(
-                aiResp?.response ||
+                choiceText ||
+                  aiResp?.response ||
                   aiResp?.output_text ||
                   aiResp?.result?.response ||
                   candidateText ||
                   outputText ||
-                  choiceText ||
                   aiResp?.text ||
                   ""
               ).trim();
@@ -498,9 +542,7 @@ export default {
           return Response.json(
             {
               error: "empty_ai_response",
-              message: `Workers AI (@cf/google/gemma-4-26b-a4b-it) returned an empty response. Keys: ${
-                aiResp && typeof aiResp === "object" ? Object.keys(aiResp).join(", ") : typeof aiResp
-              }`
+              message: "Nugr didn't get text back from the model on that try. Please send your message again."
             },
             { status: 502 }
           );
