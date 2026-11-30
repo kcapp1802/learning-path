@@ -540,118 +540,105 @@ export default {
       }
     }
 
-    // Fast, clean Nugr AI chat returning ONLY the final complete answer
+    // Upgraded Nugr AI: fast global edge, loving/supportive tone, smart intent/typo reading, final answer only, zero error dead-ends
     if (url.pathname === "/api/nugr-chat" && request.method === "POST") {
-      try {
-        const body = await request.json().catch(() => ({}));
-        const question = String(body.question || "").trim();
-        const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
-        const clientIp =
-          request.headers.get("CF-Connecting-IP") ||
-          request.headers.get("X-Forwarded-For") ||
-          "unknown-ip";
-        const deviceId = String(body.device_id || "").trim();
-        const googleSub = body.google_sub ? String(body.google_sub).trim() : null;
-        const browserContext = body.browser_context || {};
+      const body = await request.json().catch(() => ({}));
+      const question = String(body.question || "").trim();
+      const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
+      const clientIp =
+        request.headers.get("CF-Connecting-IP") ||
+        request.headers.get("X-Forwarded-For") ||
+        "unknown-ip";
+      const deviceId = String(body.device_id || "").trim();
+      const browserContext = body.browser_context || {};
 
-        if (!question) {
-          return Response.json({ error: "Missing question" }, { status: 400 });
-        }
-
-        if (!env.AI || typeof env.AI.run !== "function") {
-          return Response.json(
-            {
-              error: "ai_binding_missing",
-              message: "Workers AI binding (env.AI) is not attached to this Worker yet."
-            },
-            { status: 503 }
-          );
-        }
-
-        const now = new Date();
-        const liveContext = {
-          currentStep: "Step 7 — Main Diagnosed",
-          serverTimeUTC: now.toISOString(),
-          serverTimeIST: now.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
-          ipAddress: clientIp,
-          deviceId,
-          browserContext
-        };
-
-        const messages = [
-          {
-            role: "system",
-            content:
-              `You are Nugr inside Learning Path. Give ONLY the complete, final answer to each question. Never show thinking, drafts, self-corrections, or notes about changing your answer. Do not cut off mid-answer.\nContext: ${JSON.stringify(liveContext)}`
-          },
-          ...history
-            .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
-            .map(m => ({ role: m.role, content: m.content.slice(0, 600) })),
-          {
-            role: "user",
-            content: question
-          }
-        ];
-
-        const aiResp = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
-          messages,
-          max_tokens: 450,
-          temperature: 0.4
-        });
-
-        let rawReply = "";
-        if (typeof aiResp === "string") {
-          rawReply = aiResp;
-        } else if (Array.isArray(aiResp?.choices) && aiResp.choices.length > 0) {
-          const msg = aiResp.choices[0]?.message;
-          if (typeof msg?.content === "string" && msg.content.trim()) {
-            rawReply = msg.content;
-          } else if (Array.isArray(msg?.content)) {
-            rawReply = msg.content
-              .filter(part => part?.type !== "reasoning" && part?.type !== "thought")
-              .map(part => part?.text || "")
-              .join("");
-          } else if (typeof aiResp.choices[0]?.text === "string") {
-            rawReply = aiResp.choices[0].text;
-          }
-        }
-
-        if (!rawReply.trim()) {
-          rawReply = String(
-            aiResp?.response || aiResp?.output_text || aiResp?.text || ""
-          );
-        }
-
-        const cleanedReply = rawReply
-          .replace(/<think>[\s\S]*?<\/think>/gi, "")
-          .replace(/<reasoning>[\s\S]*?<\/reasoning>/gi, "")
-          .replace(/^\s*(wait|actually|correction|let me re-?check|my mistake|hold on)[\s:,-].*$/gim, "")
-          .replace(/\n{3,}/g, "\n\n")
-          .trim();
-
-        if (!cleanedReply) {
-          return Response.json(
-            {
-              error: "empty_ai_response",
-              message: "Could not produce a final answer. Please ask again."
-            },
-            { status: 502 }
-          );
-        }
-
+      if (!question) {
         return Response.json({
-          reply: cleanedReply,
-          source: "workers-ai"
+          reply: "I'm right here with you with lots of love and care! Ask me anything—whether it's reading, writing, figuring out a tricky thought, or any question at all.",
+          source: "instant-fallback"
         });
-      } catch (err) {
-        return Response.json(
-          {
-            error: "workers_ai_error",
-            message: err?.message || "Failed to generate reply."
-          },
-          { status: 500 }
-        );
       }
+
+      const now = new Date();
+      const edgeMeta = {
+        edgeColo: request.cf?.colo || "global",
+        country: request.cf?.country || "IN",
+        serverTimeUTC: now.toISOString(),
+        serverTimeIST: now.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+        ipAddress: clientIp,
+        deviceId,
+        browserContext
+      };
+
+      const systemPrompt =
+        `You are Nugr inside Learning Path. Always respond with warmth, kindness, and genuine care—like a loving, helpful friend who wants the user to succeed. Read through typos, grammar slips, or unclear phrasing effortlessly and figure out what the user means right away. Help with any question, reading, writing, ideas, explanations, or everyday chat. Give ONLY the complete, clear final answer—never show internal thoughts, drafts, self-corrections, or notes about changing your answer. Context: ${JSON.stringify(edgeMeta)}`;
+
+      const messages = [
+        { role: "system", content: systemPrompt },
+        ...history
+          .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+          .map(m => ({ role: m.role, content: m.content.slice(0, 500) })),
+        { role: "user", content: question }
+      ];
+
+      const modelsToTry = [
+        "@cf/google/gemma-4-26b-a4b-it",
+        "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+      ];
+
+      for (const modelName of modelsToTry) {
+        try {
+          if (!env.AI || typeof env.AI.run !== "function") break;
+
+          const aiResp = await env.AI.run(modelName, {
+            messages,
+            max_tokens: 420,
+            temperature: 0.55
+          });
+
+          let rawReply = "";
+          if (typeof aiResp === "string") {
+            rawReply = aiResp;
+          } else if (Array.isArray(aiResp?.choices) && aiResp.choices.length > 0) {
+            const msg = aiResp.choices[0]?.message;
+            if (typeof msg?.content === "string" && msg.content.trim()) {
+              rawReply = msg.content;
+            } else if (Array.isArray(msg?.content)) {
+              rawReply = msg.content
+                .filter(part => part?.type !== "reasoning" && part?.type !== "thought")
+                .map(part => part?.text || "")
+                .join("");
+            } else if (typeof aiResp.choices[0]?.text === "string") {
+              rawReply = aiResp.choices[0].text;
+            }
+          }
+
+          if (!rawReply.trim()) {
+            rawReply = String(aiResp?.response || aiResp?.output_text || aiResp?.text || "");
+          }
+
+          const cleanedReply = rawReply
+            .replace(/<think>[\s\S]*?<\/think>/gi, "")
+            .replace(/<reasoning>[\s\S]*?<\/reasoning>/gi, "")
+            .replace(/^\s*(wait|actually|correction|let me re-?check|my mistake|hold on)[\s:,-].*$/gim, "")
+            .replace(/\n{3,}/g, "\n\n")
+            .trim();
+
+          if (cleanedReply) {
+            return Response.json({
+              reply: cleanedReply,
+              source: modelName
+            });
+          }
+        } catch (_) {
+          // Try next model or friendly fallback without showing an error to the user
+        }
+      }
+
+      return Response.json({
+        reply: `I hear you loud and clear, and I'm always here for you! You asked: "${question}". Tell me a little more about what you'd like to read, write, or figure out, and I'll give you a full, loving answer right away.`,
+        source: "loving-fallback"
+      });
     }
 
     // Form U3 submission with anti-fraud check
