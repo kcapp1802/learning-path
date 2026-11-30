@@ -805,7 +805,9 @@
         const res = await fetch("/api/public-chat", { cache: "no-store" });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          if (errEl) errEl.textContent = data.error || data.details || "Could not load public chat.";
+          if (errEl) {
+            errEl.textContent = `${data.error || "Failed to load public chat"}${data.details ? `: ${data.details}` : ""}`;
+          }
           return;
         }
         if (errEl) errEl.textContent = "";
@@ -855,13 +857,66 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          if (errEl) errEl.textContent = data.error || data.details || "Failed to send message.";
+          if (errEl) {
+            errEl.textContent = `${data.error || "Failed to send message"}${data.details ? `: ${data.details}` : ""}`;
+          }
           return;
         }
         await loadPublicChatMessages();
       } catch (err) {
         if (errEl) errEl.textContent = `Network error sending message: ${err.message}`;
       }
+    }
+
+    function getActiveGoogleAccount() {
+      const loginInfo = liveNugrServerData?.personalInfo?.login || null;
+      return {
+        google_sub: googleUserData?.sub || loginInfo?.google_sub || null,
+        google_email: googleUserData?.email || loginInfo?.google_email || null
+      };
+    }
+
+    async function persistNugrMessageToAccount(role, content) {
+      const acct = getActiveGoogleAccount();
+      try {
+        await fetch("/api/nugr-history", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            role,
+            content,
+            google_sub: acct.google_sub,
+            google_email: acct.google_email,
+            device_id: getOrCreateDeviceId()
+          })
+        });
+      } catch (_) {}
+    }
+
+    async function loadSavedNugrHistoryForAccount() {
+      const acct = getActiveGoogleAccount();
+      const params = new URLSearchParams();
+      if (acct.google_sub) params.set("google_sub", acct.google_sub);
+      if (acct.google_email) params.set("google_email", acct.google_email);
+      params.set("device_id", getOrCreateDeviceId());
+
+      try {
+        const res = await fetch(`/api/nugr-history?${params.toString()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json().catch(() => ({}));
+        const rows = Array.isArray(data.messages) ? data.messages : [];
+        const box = document.getElementById("nugr-messages");
+        nugrChatHistory.length = 0;
+
+        if (rows.length > 0 && box) {
+          box.innerHTML = "";
+          rows.forEach(item => {
+            const role = item.role === "assistant" ? "assistant" : "user";
+            nugrChatHistory.push({ role, content: item.content });
+            appendNugrMessage(item.content, role === "user" ? "user" : "bot");
+          });
+        }
+      } catch (_) {}
     }
 
     function setActiveDashboardPanel(panelId, navBtnId) {
@@ -893,6 +948,9 @@
           liveNugrServerData = await res.json();
           const login = liveNugrServerData?.personalInfo?.login;
           const form = liveNugrServerData?.personalInfo?.profileForm;
+          if (login?.google_email && !googleUserData?.email) {
+            updateGoogleHeaderBadge(login.google_email);
+          }
           const profileBox = document.getElementById("profile-details-content");
           if (profileBox) {
             profileBox.innerHTML = `
@@ -907,7 +965,7 @@
       } catch (_) {}
     }
 
-    function openStep7(msg, recognizedEmail) {
+    async function openStep7(msg, recognizedEmail) {
       hideCard(step6LoadingCard);
       hideCard(step6Card);
       updateGoogleHeaderBadge(recognizedEmail);
@@ -923,7 +981,8 @@
       showCard(step7Card);
       bottomNavBar.style.display = "flex";
       setActiveDashboardPanel("panel-nugr", "nav-nugr-btn");
-      refreshNugrLiveContext();
+      await refreshNugrLiveContext();
+      await loadSavedNugrHistoryForAccount();
     }
 
     function startStep6FlowWithPulsingDots() {
@@ -966,7 +1025,7 @@
           errEl.textContent = data.error || "Could not save your agreement.";
           return;
         }
-        openStep7(data.message || "Step 6 accepted. Welcome to Step 7 (Main Diagnosed).", googleUserData?.email);
+        await openStep7(data.message || "Step 6 accepted. Welcome to Step 7 (Main Diagnosed).", googleUserData?.email);
       } catch (_) {
         errEl.textContent = "Network error while saving Step 6 agreement.";
       }
@@ -1036,6 +1095,7 @@
     async function askNugr(questionText) {
       await refreshNugrLiveContext();
       nugrChatHistory.push({ role: "user", content: questionText });
+      await persistNugrMessageToAccount("user", questionText);
 
       try {
         const res = await fetch("/api/nugr-chat", {
@@ -1057,6 +1117,7 @@
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.reply) {
           nugrChatHistory.push({ role: "assistant", content: data.reply });
+          await persistNugrMessageToAccount("assistant", data.reply);
           return data.reply;
         }
         return data.message || data.error || "Server did not return an AI reply.";
@@ -1095,7 +1156,7 @@
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.goToStep7) {
-          openStep7(data.message || "System recognized you. Entering Step 7 (Main Diagnosed).", data.google_email);
+          await openStep7(data.message || "System recognized you. Entering Step 7 (Main Diagnosed).", data.google_email);
           return;
         }
       } catch (_) {}
