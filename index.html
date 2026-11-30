@@ -145,13 +145,6 @@
       line-height: 1.4;
     }
 
-    .ok-text {
-      color: #4ade80;
-      font-size: 0.86rem;
-      margin-top: 8px;
-      line-height: 1.4;
-    }
-
     .action-row {
       display: flex;
       justify-content: flex-end;
@@ -163,7 +156,7 @@
     .next-btn {
       background: linear-gradient(135deg, #0ea5e9, #2563eb);
       color: #ffffff;
-      min-width: 100px;
+      min-width: 130px;
     }
 
     .next-btn:hover { opacity: 0.94; }
@@ -337,7 +330,7 @@
     }
 
     .nugr-messages {
-      max-height: 300px;
+      max-height: 240px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -366,29 +359,6 @@
       align-self: flex-start;
     }
 
-    .nugr-typing {
-      font-size: 0.8rem;
-      color: #93c5fd;
-      min-height: 18px;
-      margin-top: 4px;
-    }
-
-    .pub-msg {
-      padding: 9px 12px;
-      border-radius: 10px;
-      font-size: 0.88rem;
-      line-height: 1.45;
-      background: rgba(51, 65, 85, 0.75);
-      align-self: stretch;
-    }
-
-    .pub-meta {
-      font-size: 0.75rem;
-      color: #93c5fd;
-      font-weight: 700;
-      margin-bottom: 3px;
-    }
-
     .nugr-input-row {
       display: flex;
       gap: 8px;
@@ -405,54 +375,6 @@
       font-size: 0.92rem;
     }
 
-    .chart-slot-row {
-      display: grid;
-      grid-template-columns: 1.4fr 0.8fr;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-
-    .chart-slot-row input {
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: rgba(15, 23, 42, 0.9);
-      color: #ffffff;
-      font-size: 0.88rem;
-    }
-
-    .chart-bars-box {
-      margin-top: 12px;
-      padding: 12px;
-      border-radius: 10px;
-      background: rgba(15, 23, 42, 0.85);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .chart-bar-item {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      font-size: 0.84rem;
-    }
-
-    .chart-bar-track {
-      width: 100%;
-      height: 14px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.1);
-      overflow: hidden;
-    }
-
-    .chart-bar-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #38bdf8, #2563eb);
-      transition: width 0.25s ease;
-    }
-
     .bottom-nav-bar {
       position: fixed;
       bottom: 0;
@@ -462,8 +384,8 @@
       display: flex;
       justify-content: space-around;
       align-items: center;
-      gap: 5px;
-      padding: 10px 10px;
+      gap: 6px;
+      padding: 10px 12px;
       background: rgba(15, 23, 42, 0.96);
       border-top: 1px solid rgba(255, 255, 255, 0.16);
       backdrop-filter: blur(10px);
@@ -472,18 +394,18 @@
     .nav-item-btn {
       flex: 1;
       min-width: 0;
-      padding: 8px 6px;
+      padding: 9px 8px;
       border-radius: 10px;
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.14);
       color: #f8fafc;
-      font-size: 0.78rem;
+      font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      gap: 5px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -496,7 +418,7 @@
     }
 
     .search-mini-icon {
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       line-height: 1;
     }
   </style>
@@ -592,36 +514,24 @@
       <div id="dash-search-results" class="details">Type a keyword to search inside the app.</div>
     </div>
 
-    <!-- Charts Section (5 Total Sellwood Slots, Saved Forever) -->
-    <div id="panel-charts" class="dash-panel" style="display:none;">
-      <h3>Charts (5 Total — Saved Forever)</h3>
-      <p class="step7-sub" style="margin-bottom:10px;">Edit any of the 5 Sellwood chart items and save. All 5 stay saved permanently.</p>
-      <div id="charts-5-inputs"></div>
-      <div class="action-row" style="justify-content:flex-start;margin-top:8px;">
-        <button type="button" id="save-charts-5-btn" class="next-btn">Save 5 Charts</button>
-      </div>
-      <div id="charts-5-status" class="ok-text"></div>
-      <div id="charts-5-bars" class="chart-bars-box"></div>
+    <!-- Play Games Placeholder View -->
+    <div id="panel-games" class="dash-panel" style="display:none;">
+      <h3>Play Games</h3>
+      <p class="step7-sub">Games area ready—you can add your games here later.</p>
     </div>
 
     <!-- Public Chat View -->
     <div id="panel-public-chat" class="dash-panel" style="display:none;">
       <h3>Public Chat</h3>
-      <div id="public-chat-messages" class="nugr-messages">
-        <div class="step7-sub">Loading public messages...</div>
-      </div>
-      <div class="nugr-input-row">
-        <input type="text" id="public-chat-input" placeholder="Send a message to Public Chat..." />
-        <button type="button" id="public-chat-send-btn" class="next-btn">Send</button>
-      </div>
-      <div id="public-chat-error" class="error-text"></div>
+      <p class="step7-sub">Public Chat channel is ready on Step 7.</p>
     </div>
 
-    <!-- Nugr AI Chat View (Scrollable History + Saved Forever) -->
+    <!-- Nugr AI Chat View -->
     <div id="panel-nugr" class="dash-panel">
       <h3>Nugr</h3>
-      <div id="nugr-messages" class="nugr-messages"></div>
-      <div id="nugr-typing-status" class="nugr-typing"></div>
+      <div id="nugr-messages" class="nugr-messages">
+        <div class="nugr-msg bot">Hey! I'm Nugr. Say hi or ask me any question.</div>
+      </div>
       <div class="nugr-input-row">
         <input type="text" id="nugr-input" placeholder="Ask Nugr anything..." />
         <button type="button" id="nugr-send-btn" class="next-btn">Send</button>
@@ -635,7 +545,7 @@
       <span class="search-mini-icon">&#128269;</span>
       <span>Search</span>
     </button>
-    <button type="button" id="nav-charts-btn" class="nav-item-btn">Charts</button>
+    <button type="button" id="nav-games-btn" class="nav-item-btn">Play games</button>
     <button type="button" id="nav-public-chat-btn" class="nav-item-btn">Public Chat</button>
     <button type="button" id="nav-nugr-btn" class="nav-item-btn active">Nugr</button>
   </nav>
@@ -646,17 +556,7 @@
     let googleUserData = null;
     let latestConnSummary = null;
     let liveNugrServerData = null;
-    let publicChatPollTimer = null;
-    let nugrChatHistory = [];
-    let isNugrBusy = false;
-
-    const DEFAULT_5_CHARTS = [
-      { slot: 1, label: "Sellwood 1", value: 20 },
-      { slot: 2, label: "Sellwood 2", value: 40 },
-      { slot: 3, label: "Sellwood 3", value: 60 },
-      { slot: 4, label: "Sellwood 4", value: 80 },
-      { slot: 5, label: "Sellwood 5", value: 100 }
-    ];
+    const nugrChatHistory = [];
 
     function getOrCreateDeviceId() {
       if (cachedDeviceId) return cachedDeviceId;
@@ -675,10 +575,6 @@
         cachedDeviceId = "dev-session-" + Math.random().toString(36).slice(2);
         return cachedDeviceId;
       }
-    }
-
-    function getUserStorageKey() {
-      return googleUserData?.sub || getOrCreateDeviceId();
     }
 
     function getNetworkFingerprint() {
@@ -843,4 +739,264 @@
 
     function hideCard(cardEl) {
       cardEl.classList.remove("visible");
-      cardEl.style.
+      cardEl.style.display = "none";
+    }
+
+    function updateGoogleHeaderBadge(fallbackEmail) {
+      const email = googleUserData?.email || fallbackEmail || "";
+      const letterEl = document.getElementById("google-round-letter");
+      const smallTextEl = document.getElementById("signed-in-small-text");
+      if (email) {
+        letterEl.textContent = email.trim().charAt(0).toUpperCase() || "G";
+        smallTextEl.textContent = `signed in as ${email}`;
+      } else {
+        letterEl.textContent = "G";
+        smallTextEl.textContent = "signed in as system user";
+      }
+    }
+
+    function setActiveDashboardPanel(panelId, navBtnId) {
+      ["panel-profile", "panel-search", "panel-games", "panel-public-chat", "panel-nugr"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = id === panelId ? "block" : "none";
+      });
+      ["nav-search-btn", "nav-games-btn", "nav-public-chat-btn", "nav-nugr-btn"].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.classList.toggle("active", id === navBtnId);
+      });
+    }
+
+    async function refreshNugrLiveContext() {
+      try {
+        const res = await fetch("/api/nugr-context", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            google_sub: googleUserData?.sub || null,
+            device_id: getOrCreateDeviceId()
+          })
+        });
+        if (res.ok) {
+          liveNugrServerData = await res.json();
+          const login = liveNugrServerData?.personalInfo?.login;
+          const form = liveNugrServerData?.personalInfo?.profileForm;
+          const profileBox = document.getElementById("profile-details-content");
+          if (profileBox) {
+            profileBox.innerHTML = `
+              <strong>Google Account:</strong> ${escapeHtml(googleUserData?.email || login?.google_email || "System Verified")}<br>
+              <strong>Device ID:</strong> ${escapeHtml(getOrCreateDeviceId())}<br>
+              <strong>IP Address:</strong> ${escapeHtml(liveNugrServerData?.liveServer?.ipAddress || "Unavailable")}<br>
+              <strong>Saved Name:</strong> ${escapeHtml(form?.sweet_name || login?.google_name || "Not set yet")}<br>
+              <strong>Institution:</strong> ${escapeHtml(form?.institution_type || "Not set yet")} ${form?.institution_category ? `(${escapeHtml(form.institution_category)})` : ""}
+            `;
+          }
+        }
+      } catch (_) {}
+    }
+
+    function openStep7(msg, recognizedEmail) {
+      hideCard(step6LoadingCard);
+      hideCard(step6Card);
+      updateGoogleHeaderBadge(recognizedEmail);
+      document.getElementById("step7-message").textContent = msg;
+      const diagEl = document.getElementById("step7-diagnostics");
+      if (latestConnSummary) {
+        const speedText =
+          latestConnSummary.mbps !== null ? `${latestConnSummary.mbps} Mbps` : "Unavailable";
+        const pingText =
+          latestConnSummary.pingMs !== null ? `${latestConnSummary.pingMs} ms` : "Unavailable";
+        diagEl.innerHTML = `<strong>Diagnosed Connection:</strong> ${latestConnSummary.quality} (${latestConnSummary.source}) — Ping: ${pingText}, Speed: ${speedText}`;
+      }
+      showCard(step7Card);
+      bottomNavBar.style.display = "flex";
+      setActiveDashboardPanel("panel-nugr", "nav-nugr-btn");
+      refreshNugrLiveContext();
+    }
+
+    function startStep6FlowWithPulsingDots() {
+      hideCard(step6Card);
+      hideCard(step7Card);
+      bottomNavBar.style.display = "none";
+      showCard(step6LoadingCard);
+
+      const dotsEl = document.getElementById("pulsing-dots");
+      let toggle = false;
+      const dotsTimer = setInterval(() => {
+        toggle = !toggle;
+        dotsEl.textContent = toggle ? ".." : "....";
+      }, 350);
+
+      setTimeout(() => {
+        clearInterval(dotsTimer);
+        hideCard(step6LoadingCard);
+        document.getElementById("step6-error").textContent = "";
+        showCard(step6Card);
+      }, 5000);
+    }
+
+    document.getElementById("agree-step6-btn").addEventListener("click", async () => {
+      const errEl = document.getElementById("step6-error");
+      errEl.textContent = "";
+
+      try {
+        const res = await fetch("/api/step6-accept", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            google_sub: googleUserData?.sub || null,
+            device_id: getOrCreateDeviceId(),
+            network_info: getNetworkFingerprint()
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          errEl.textContent = data.error || "Could not save your agreement.";
+          return;
+        }
+        openStep7(data.message || "Step 6 accepted. Welcome to Step 7 (Main Diagnosed).", googleUserData?.email);
+      } catch (_) {
+        errEl.textContent = "Network error while saving Step 6 agreement.";
+      }
+    });
+
+    document.getElementById("top-profile-btn").addEventListener("click", () => {
+      refreshNugrLiveContext();
+      setActiveDashboardPanel("panel-profile", null);
+    });
+
+    document.getElementById("top-hamburger-btn").addEventListener("click", () => {
+      const drawer = document.getElementById("hamburger-drawer");
+      drawer.style.display = drawer.style.display === "none" ? "block" : "none";
+    });
+
+    document.getElementById("nav-search-btn").addEventListener("click", () => {
+      setActiveDashboardPanel("panel-search", "nav-search-btn");
+    });
+
+    document.getElementById("nav-games-btn").addEventListener("click", () => {
+      setActiveDashboardPanel("panel-games", "nav-games-btn");
+    });
+
+    document.getElementById("nav-public-chat-btn").addEventListener("click", () => {
+      setActiveDashboardPanel("panel-public-chat", "nav-public-chat-btn");
+    });
+
+    document.getElementById("nav-nugr-btn").addEventListener("click", () => {
+      setActiveDashboardPanel("panel-nugr", "nav-nugr-btn");
+      refreshNugrLiveContext();
+    });
+
+    document.getElementById("dash-search-input").addEventListener("input", e => {
+      const q = e.target.value.trim().toLowerCase();
+      const out = document.getElementById("dash-search-results");
+      if (!q) {
+        out.textContent = "Type a keyword to search inside the app.";
+        return;
+      }
+      const items = [
+        "Step 7 (Main Diagnosed) — Main dashboard with Profile, Hamburger menu, Google badge, Search, Play games, Public Chat, and Nugr AI.",
+        "Step 6 — Terms & Conditions, permanent record warning, pulsating .. loading screen, and I Agree button.",
+        "Copyright & Anti-Fraud Acts — Copyright Act 1957, IT Act 2000, BNS 2023, DPDP Act 2023, Berne Convention, WIPO Copyright Treaty.",
+        "Nugr AI — Reads browser/connection diagnostics and queries /api/nugr-context for server & personal info."
+      ].filter(item => item.toLowerCase().includes(q));
+      out.innerHTML = items.length ? items.map(x => `<div>&bull; ${escapeHtml(x)}</div>`).join("") : "No matching section found.";
+    });
+
+    function appendNugrMessage(text, who) {
+      const box = document.getElementById("nugr-messages");
+      const div = document.createElement("div");
+      div.className = `nugr-msg ${who}`;
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function askNugr(questionText) {
+      await refreshNugrLiveContext();
+      nugrChatHistory.push({ role: "user", content: questionText });
+
+      try {
+        const res = await fetch("/api/nugr-chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question: questionText,
+            history: nugrChatHistory,
+            google_sub: googleUserData?.sub || null,
+            device_id: getOrCreateDeviceId(),
+            browser_context: {
+              googleEmail: googleUserData?.email || null,
+              connection: latestConnSummary,
+              networkFingerprint: getNetworkFingerprint(),
+              currentStep: "Step 7 — Main Diagnosed"
+            }
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.reply) {
+          nugrChatHistory.push({ role: "assistant", content: data.reply });
+          return data.reply;
+        }
+        return data.message || data.error || "Server did not return an AI reply.";
+      } catch (err) {
+        return `Network error talking to /api/nugr-chat: ${err.message}`;
+      }
+    }
+
+    document.getElementById("nugr-send-btn").addEventListener("click", async () => {
+      const inp = document.getElementById("nugr-input");
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = "";
+      appendNugrMessage(text, "user");
+      const reply = await askNugr(text);
+      appendNugrMessage(reply, "bot");
+    });
+
+    document.getElementById("nugr-input").addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        document.getElementById("nugr-send-btn").click();
+      }
+    });
+
+    async function routeBySystemRecognition() {
+      try {
+        const res = await fetch("/api/system-check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            google_sub: googleUserData?.sub || null,
+            device_id: getOrCreateDeviceId(),
+            network_info: getNetworkFingerprint()
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.goToStep7) {
+          openStep7(data.message || "System recognized you. Entering Step 7 (Main Diagnosed).", data.google_email);
+          return;
+        }
+      } catch (_) {}
+
+      startStep6FlowWithPulsingDots();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[m]));
+    }
+
+    const totalAnimationMs = ((Math.max(letterIndex - 1, 0) * stepDelay) + animDuration) * 1000;
+    setTimeout(async () => {
+      await runRealConnectionCheck();
+      await routeBySystemRecognition();
+    }, totalAnimationMs);
+  </script>
+
+</body>
+</html>
