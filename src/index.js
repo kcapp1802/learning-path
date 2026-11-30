@@ -328,6 +328,13 @@ export default {
     // Public Chat: fetch recent messages
     if (url.pathname === "/api/public-chat" && request.method === "GET") {
       try {
+        if (!env.DB) {
+          return Response.json(
+            { error: "D1 binding DB is missing", details: "Check wrangler.json d1_databases binding named DB." },
+            { status: 500 }
+          );
+        }
+
         const rows = await env.DB.prepare(
           `SELECT id, sender_name, sender_email, message, created_at
            FROM public_chat_messages
@@ -339,7 +346,7 @@ export default {
         return Response.json({ messages });
       } catch (err) {
         return Response.json(
-          { error: "Failed to load public chat", details: err.message },
+          { error: "Failed to load public chat", details: err?.message || String(err) },
           { status: 500 }
         );
       }
@@ -348,6 +355,13 @@ export default {
     // Public Chat: post a new message
     if (url.pathname === "/api/public-chat" && request.method === "POST") {
       try {
+        if (!env.DB) {
+          return Response.json(
+            { error: "D1 binding DB is missing", details: "Check wrangler.json d1_databases binding named DB." },
+            { status: 500 }
+          );
+        }
+
         const body = await request.json().catch(() => ({}));
         const message = String(body.message || "").trim();
         const deviceId = String(body.device_id || "").trim();
@@ -395,7 +409,89 @@ export default {
         return Response.json({ success: true, message: created }, { status: 201 });
       } catch (err) {
         return Response.json(
-          { error: "Failed to send public chat message", details: err.message },
+          { error: "Failed to send public chat message", details: err?.message || String(err) },
+          { status: 500 }
+        );
+      }
+    }
+
+    // Google-account-linked past chat history for Nugr
+    if (url.pathname === "/api/nugr-history" && request.method === "GET") {
+      try {
+        if (!env.DB) {
+          return Response.json({ error: "D1 binding DB is missing" }, { status: 500 });
+        }
+
+        const googleSub = String(url.searchParams.get("google_sub") || "").trim();
+        const googleEmail = String(url.searchParams.get("google_email") || "").trim().toLowerCase();
+        const deviceId = String(url.searchParams.get("device_id") || "").trim();
+
+        const accountKey = googleSub
+          ? `google:${googleSub}`
+          : googleEmail
+            ? `email:${googleEmail}`
+            : deviceId
+              ? `device:${deviceId}`
+              : "guest:default";
+
+        const rows = await env.DB.prepare(
+          `SELECT id, account_key, google_sub, google_email, role, content, created_at
+           FROM nugr_chat_history
+           WHERE account_key = ?
+           ORDER BY id ASC
+           LIMIT 100`
+        )
+          .bind(accountKey)
+          .all();
+
+        return Response.json({
+          accountKey,
+          messages: Array.isArray(rows?.results) ? rows.results : []
+        });
+      } catch (err) {
+        return Response.json(
+          { error: "Failed to load past chat history", details: err?.message || String(err) },
+          { status: 500 }
+        );
+      }
+    }
+
+    if (url.pathname === "/api/nugr-history" && request.method === "POST") {
+      try {
+        if (!env.DB) {
+          return Response.json({ error: "D1 binding DB is missing" }, { status: 500 });
+        }
+
+        const body = await request.json().catch(() => ({}));
+        const role = body.role === "assistant" ? "assistant" : "user";
+        const content = String(body.content || "").trim();
+        const googleSub = body.google_sub ? String(body.google_sub).trim() : null;
+        const googleEmail = body.google_email ? String(body.google_email).trim().toLowerCase() : null;
+        const deviceId = body.device_id ? String(body.device_id).trim() : null;
+
+        if (!content) {
+          return Response.json({ error: "Missing message content" }, { status: 400 });
+        }
+
+        const accountKey = googleSub
+          ? `google:${googleSub}`
+          : googleEmail
+            ? `email:${googleEmail}`
+            : deviceId
+              ? `device:${deviceId}`
+              : "guest:default";
+
+        await env.DB.prepare(
+          `INSERT INTO nugr_chat_history (account_key, google_sub, google_email, device_id, role, content)
+           VALUES (?, ?, ?, ?, ?, ?)`
+        )
+          .bind(accountKey, googleSub, googleEmail, deviceId, role, content.slice(0, 4000))
+          .run();
+
+        return Response.json({ success: true, accountKey });
+      } catch (err) {
+        return Response.json(
+          { error: "Failed to save past chat history", details: err?.message || String(err) },
           { status: 500 }
         );
       }
