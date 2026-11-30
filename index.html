@@ -145,6 +145,13 @@
       line-height: 1.4;
     }
 
+    .ok-text {
+      color: #4ade80;
+      font-size: 0.86rem;
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+
     .action-row {
       display: flex;
       justify-content: flex-end;
@@ -156,7 +163,7 @@
     .next-btn {
       background: linear-gradient(135deg, #0ea5e9, #2563eb);
       color: #ffffff;
-      min-width: 110px;
+      min-width: 100px;
     }
 
     .next-btn:hover { opacity: 0.94; }
@@ -330,7 +337,7 @@
     }
 
     .nugr-messages {
-      max-height: 260px;
+      max-height: 300px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -391,6 +398,54 @@
       font-size: 0.92rem;
     }
 
+    .chart-slot-row {
+      display: grid;
+      grid-template-columns: 1.4fr 0.8fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .chart-slot-row input {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(15, 23, 42, 0.9);
+      color: #ffffff;
+      font-size: 0.88rem;
+    }
+
+    .chart-bars-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chart-bar-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.84rem;
+    }
+
+    .chart-bar-track {
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .chart-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #2563eb);
+      transition: width 0.25s ease;
+    }
+
     .bottom-nav-bar {
       position: fixed;
       bottom: 0;
@@ -400,8 +455,8 @@
       display: flex;
       justify-content: space-around;
       align-items: center;
-      gap: 6px;
-      padding: 10px 12px;
+      gap: 5px;
+      padding: 10px 10px;
       background: rgba(15, 23, 42, 0.96);
       border-top: 1px solid rgba(255, 255, 255, 0.16);
       backdrop-filter: blur(10px);
@@ -410,18 +465,18 @@
     .nav-item-btn {
       flex: 1;
       min-width: 0;
-      padding: 9px 8px;
+      padding: 8px 6px;
       border-radius: 10px;
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.14);
       color: #f8fafc;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 4px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -434,7 +489,7 @@
     }
 
     .search-mini-icon {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       line-height: 1;
     }
   </style>
@@ -530,10 +585,16 @@
       <div id="dash-search-results" class="details">Type a keyword to search inside the app.</div>
     </div>
 
-    <!-- Play Games Placeholder View -->
-    <div id="panel-games" class="dash-panel" style="display:none;">
-      <h3>Play Games</h3>
-      <p class="step7-sub">Games area ready—you can add your games here later.</p>
+    <!-- Charts Section (5 Total Sellwood Slots, Saved Forever) -->
+    <div id="panel-charts" class="dash-panel" style="display:none;">
+      <h3>Charts (5 Total — Saved Forever)</h3>
+      <p class="step7-sub" style="margin-bottom:10px;">Edit any of the 5 Sellwood chart items and save. All 5 stay saved permanently.</p>
+      <div id="charts-5-inputs"></div>
+      <div class="action-row" style="justify-content:flex-start;margin-top:8px;">
+        <button type="button" id="save-charts-5-btn" class="next-btn">Save 5 Charts</button>
+      </div>
+      <div id="charts-5-status" class="ok-text"></div>
+      <div id="charts-5-bars" class="chart-bars-box"></div>
     </div>
 
     <!-- Public Chat View -->
@@ -549,12 +610,10 @@
       <div id="public-chat-error" class="error-text"></div>
     </div>
 
-    <!-- Nugr AI Chat View -->
+    <!-- Nugr AI Chat View (Scrollable History + Saved Forever) -->
     <div id="panel-nugr" class="dash-panel">
       <h3>Nugr</h3>
-      <div id="nugr-messages" class="nugr-messages">
-        <div class="nugr-msg bot">Hey! I'm Nugr. Say hi or ask me any question.</div>
-      </div>
+      <div id="nugr-messages" class="nugr-messages"></div>
       <div class="nugr-input-row">
         <input type="text" id="nugr-input" placeholder="Ask Nugr anything..." />
         <button type="button" id="nugr-send-btn" class="next-btn">Send</button>
@@ -568,7 +627,7 @@
       <span class="search-mini-icon">&#128269;</span>
       <span>Search</span>
     </button>
-    <button type="button" id="nav-games-btn" class="nav-item-btn">Play games</button>
+    <button type="button" id="nav-charts-btn" class="nav-item-btn">Charts</button>
     <button type="button" id="nav-public-chat-btn" class="nav-item-btn">Public Chat</button>
     <button type="button" id="nav-nugr-btn" class="nav-item-btn active">Nugr</button>
   </nav>
@@ -580,7 +639,15 @@
     let latestConnSummary = null;
     let liveNugrServerData = null;
     let publicChatPollTimer = null;
-    const nugrChatHistory = [];
+    let nugrChatHistory = [];
+
+    const DEFAULT_5_CHARTS = [
+      { slot: 1, label: "Sellwood 1", value: 20 },
+      { slot: 2, label: "Sellwood 2", value: 40 },
+      { slot: 3, label: "Sellwood 3", value: 60 },
+      { slot: 4, label: "Sellwood 4", value: 80 },
+      { slot: 5, label: "Sellwood 5", value: 100 }
+    ];
 
     function getOrCreateDeviceId() {
       if (cachedDeviceId) return cachedDeviceId;
@@ -599,6 +666,10 @@
         cachedDeviceId = "dev-session-" + Math.random().toString(36).slice(2);
         return cachedDeviceId;
       }
+    }
+
+    function getUserStorageKey() {
+      return googleUserData?.sub || getOrCreateDeviceId();
     }
 
     function getNetworkFingerprint() {
@@ -814,12 +885,186 @@
       }
     }
 
+    function getLocalHistoryKey() {
+      return `lp_nugr_history_${getUserStorageKey()}`;
+    }
+
+    function renderNugrThread(list) {
+      const box = document.getElementById("nugr-messages");
+      if (!box) return;
+      if (!Array.isArray(list) || list.length === 0) {
+        box.innerHTML = `<div class="nugr-msg bot">Hey! I'm Nugr. Ask any question—your conversation stays saved forever.</div>`;
+        return;
+      }
+      box.innerHTML = list
+        .map(m => {
+          const cls = m.role === "user" ? "user" : "bot";
+          return `<div class="nugr-msg ${cls}">${escapeHtml(m.content || "")}</div>`;
+        })
+        .join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function loadSavedNugrHistory() {
+      let localList = [];
+      try {
+        const raw = localStorage.getItem(getLocalHistoryKey());
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) localList = parsed;
+        }
+      } catch (_) {}
+
+      nugrChatHistory = localList.slice();
+      renderNugrThread(nugrChatHistory);
+
+      try {
+        const res = await fetch(`/api/nugr-history?user_key=${encodeURIComponent(getUserStorageKey())}`, {
+          cache: "no-store"
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          if (Array.isArray(data.messages) && data.messages.length > 0) {
+            nugrChatHistory = data.messages.map(m => ({ role: m.role, content: m.content }));
+            try {
+              localStorage.setItem(getLocalHistoryKey(), JSON.stringify(nugrChatHistory));
+            } catch (_) {}
+            renderNugrThread(nugrChatHistory);
+          }
+        }
+      } catch (_) {}
+    }
+
+    async function persistNugrTurn(role, content) {
+      try {
+        localStorage.setItem(getLocalHistoryKey(), JSON.stringify(nugrChatHistory));
+      } catch (_) {}
+
+      try {
+        await fetch("/api/nugr-history", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            user_key: getUserStorageKey(),
+            role,
+            content
+          })
+        });
+      } catch (_) {}
+    }
+
+    function getLocalChartsKey() {
+      return `lp_charts_5_${getUserStorageKey()}`;
+    }
+
+    function renderCharts5UI(slots) {
+      const list = Array.isArray(slots) && slots.length === 5 ? slots : DEFAULT_5_CHARTS;
+      const inputsBox = document.getElementById("charts-5-inputs");
+      const barsBox = document.getElementById("charts-5-bars");
+      if (!inputsBox || !barsBox) return;
+
+      inputsBox.innerHTML = list
+        .map(
+          (item, idx) => `
+          <div class="chart-slot-row">
+            <input type="text" data-chart-label="${idx}" value="${escapeHtml(item.label)}" placeholder="Sellwood ${idx + 1}" />
+            <input type="number" step="any" data-chart-val="${idx}" value="${escapeHtml(item.value)}" placeholder="Value" />
+          </div>`
+        )
+        .join("");
+
+      const maxVal = Math.max(
+        1,
+        ...list.map(s => Math.abs(Number(s.value) || 0))
+      );
+
+      barsBox.innerHTML = list
+        .map(item => {
+          const num = Number(item.value) || 0;
+          const pct = Math.min(100, Math.max(2, (Math.abs(num) / maxVal) * 100));
+          return `
+            <div class="chart-bar-item">
+              <div><strong>${escapeHtml(item.label)}</strong>: ${escapeHtml(num)}</div>
+              <div class="chart-bar-track">
+                <div class="chart-bar-fill" style="width:${pct}%"></div>
+              </div>
+            </div>`;
+        })
+        .join("");
+
+      inputsBox.querySelectorAll("input").forEach(inp => {
+        inp.addEventListener("input", () => {
+          const current = readCharts5Inputs();
+          const tempMax = Math.max(1, ...current.map(s => Math.abs(Number(s.value) || 0)));
+          barsBox.innerHTML = current
+            .map(item => {
+              const num = Number(item.value) || 0;
+              const pct = Math.min(100, Math.max(2, (Math.abs(num) / tempMax) * 100));
+              return `
+                <div class="chart-bar-item">
+                  <div><strong>${escapeHtml(item.label)}</strong>: ${escapeHtml(num)}</div>
+                  <div class="chart-bar-track">
+                    <div class="chart-bar-fill" style="width:${pct}%"></div>
+                  </div>
+                </div>`;
+            })
+            .join("");
+        });
+      });
+    }
+
+    function readCharts5Inputs() {
+      const result = [];
+      for (let i = 0; i < 5; i++) {
+        const lblEl = document.querySelector(`[data-chart-label="${i}"]`);
+        const valEl = document.querySelector(`[data-chart-val="${i}"]`);
+        const label = (lblEl?.value || `Sellwood ${i + 1}`).trim() || `Sellwood ${i + 1}`;
+        const value = Number(valEl?.value);
+        result.push({
+          slot: i + 1,
+          label,
+          value: Number.isFinite(value) ? value : 0
+        });
+      }
+      return result;
+    }
+
+    async function loadSavedCharts5() {
+      let slots = DEFAULT_5_CHARTS;
+      try {
+        const raw = localStorage.getItem(getLocalChartsKey());
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length === 5) {
+            slots = parsed;
+          }
+        }
+      } catch (_) {}
+
+      renderCharts5UI(slots);
+
+      try {
+        const res = await fetch(`/api/charts-5?user_key=${encodeURIComponent(getUserStorageKey())}`, {
+          cache: "no-store"
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          if (Array.isArray(data.slots) && data.slots.length === 5) {
+            try {
+              localStorage.setItem(getLocalChartsKey(), JSON.stringify(data.slots));
+            } catch (_) {}
+            renderCharts5UI(data.slots);
+          }
+        }
+      } catch (_) {}
+    }
+
     function setActiveDashboardPanel(panelId, navBtnId) {
-      ["panel-profile", "panel-search", "panel-games", "panel-public-chat", "panel-nugr"].forEach(id => {
+      ["panel-profile", "panel-search", "panel-charts", "panel-public-chat", "panel-nugr"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = id === panelId ? "block" : "none";
       });
-      ["nav-search-btn", "nav-games-btn", "nav-public-chat-btn", "nav-nugr-btn"].forEach(id => {
+      ["nav-search-btn", "nav-charts-btn", "nav-public-chat-btn", "nav-nugr-btn"].forEach(id => {
         const btn = document.getElementById(id);
         if (btn) btn.classList.toggle("active", id === navBtnId);
       });
@@ -832,6 +1077,10 @@
       } else if (publicChatPollTimer) {
         clearInterval(publicChatPollTimer);
         publicChatPollTimer = null;
+      }
+
+      if (panelId === "panel-charts") {
+        loadSavedCharts5();
       }
     }
 
@@ -880,6 +1129,8 @@
       bottomNavBar.style.display = "flex";
       setActiveDashboardPanel("panel-nugr", "nav-nugr-btn");
       refreshNugrLiveContext();
+      loadSavedNugrHistory();
+      loadSavedCharts5();
     }
 
     function startStep6FlowWithPulsingDots() {
@@ -942,8 +1193,8 @@
       setActiveDashboardPanel("panel-search", "nav-search-btn");
     });
 
-    document.getElementById("nav-games-btn").addEventListener("click", () => {
-      setActiveDashboardPanel("panel-games", "nav-games-btn");
+    document.getElementById("nav-charts-btn").addEventListener("click", () => {
+      setActiveDashboardPanel("panel-charts", "nav-charts-btn");
     });
 
     document.getElementById("nav-public-chat-btn").addEventListener("click", () => {
@@ -953,6 +1204,36 @@
     document.getElementById("nav-nugr-btn").addEventListener("click", () => {
       setActiveDashboardPanel("panel-nugr", "nav-nugr-btn");
       refreshNugrLiveContext();
+    });
+
+    document.getElementById("save-charts-5-btn").addEventListener("click", async () => {
+      const statusEl = document.getElementById("charts-5-status");
+      const slots = readCharts5Inputs();
+      renderCharts5UI(slots);
+      try {
+        localStorage.setItem(getLocalChartsKey(), JSON.stringify(slots));
+      } catch (_) {}
+
+      try {
+        const res = await fetch("/api/charts-5", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            user_key: getUserStorageKey(),
+            slots
+          })
+        });
+        if (res.ok) {
+          statusEl.className = "ok-text";
+          statusEl.textContent = "All 5 chart items saved forever.";
+        } else {
+          statusEl.className = "ok-text";
+          statusEl.textContent = "Saved locally on this device.";
+        }
+      } catch (_) {
+        statusEl.className = "ok-text";
+        statusEl.textContent = "Saved locally on this device.";
+      }
     });
 
     document.getElementById("public-chat-send-btn").addEventListener("click", async () => {
@@ -1001,25 +1282,16 @@
         return;
       }
       const items = [
-        "Step 7 (Main Diagnosed) — Main dashboard with Profile, Hamburger menu, Google badge, Search, Play games, Public Chat, and Nugr AI.",
-        "Step 6 — Terms & Conditions, permanent record warning, pulsating .. loading screen, and I Agree button.",
-        "Copyright & Anti-Fraud Acts — Copyright Act 1957, IT Act 2000, BNS 2023, DPDP Act 2023, Berne Convention, WIPO Copyright Treaty.",
-        "Nugr AI — Reads browser/connection diagnostics and queries /api/nugr-context for server & personal info."
+        "Step 7 (Main Diagnosed) — Main dashboard with Profile, Hamburger menu, Google badge, Search, Charts (5 Sellwood slots), Public Chat, and Nugr AI.",
+        "Charts (5 Total) — 5 Sellwood chart slots saved forever in D1 and localStorage.",
+        "Nugr AI — Scrollable forever-saved chat history returning clean final answers only.",
+        "Public Chat — Live shared chat room on Step 7."
       ].filter(item => item.toLowerCase().includes(q));
       out.innerHTML = items.length ? items.map(x => `<div>&bull; ${escapeHtml(x)}</div>`).join("") : "No matching section found.";
     });
 
-    function appendNugrMessage(text, who) {
-      const box = document.getElementById("nugr-messages");
-      const div = document.createElement("div");
-      div.className = `nugr-msg ${who}`;
-      div.textContent = text;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
-    }
-
     async function askNugr(questionText) {
-      nugrChatHistory.push({ role: "user", content: questionText });
+      const recentHistory = nugrChatHistory.slice(-6);
 
       try {
         const res = await fetch("/api/nugr-chat", {
@@ -1027,7 +1299,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             question: questionText,
-            history: nugrChatHistory,
+            history: recentHistory,
             google_sub: googleUserData?.sub || null,
             device_id: getOrCreateDeviceId(),
             browser_context: {
@@ -1040,12 +1312,11 @@
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.reply) {
-          nugrChatHistory.push({ role: "assistant", content: data.reply });
           return data.reply;
         }
-        return data.message || data.error || "Server did not return an AI reply.";
+        return data.message || data.error || "Could not complete answer.";
       } catch (err) {
-        return `Network error talking to /api/nugr-chat: ${err.message}`;
+        return `Connection error: ${err.message}`;
       }
     }
 
@@ -1054,9 +1325,17 @@
       const text = inp.value.trim();
       if (!text) return;
       inp.value = "";
-      appendNugrMessage(text, "user");
+
+      const userTurn = { role: "user", content: text };
+      nugrChatHistory.push(userTurn);
+      renderNugrThread(nugrChatHistory);
+      await persistNugrTurn("user", text);
+
       const reply = await askNugr(text);
-      appendNugrMessage(reply, "bot");
+      const botTurn = { role: "assistant", content: reply };
+      nugrChatHistory.push(botTurn);
+      renderNugrThread(nugrChatHistory);
+      await persistNugrTurn("assistant", reply);
     });
 
     document.getElementById("nugr-input").addEventListener("keydown", e => {
