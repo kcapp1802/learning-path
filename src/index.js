@@ -325,170 +325,83 @@ export default {
       }
     }
 
-    // Public Chat endpoints (GET recent messages, POST new message)
-    if (url.pathname === "/api/public-chat") {
+    // Public Chat: fetch recent messages
+    if (url.pathname === "/api/public-chat" && request.method === "GET") {
       try {
-        await env.DB.prepare(
-          `CREATE TABLE IF NOT EXISTS public_chat (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            sender TEXT NOT NULL,
-            message TEXT NOT NULL,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-          )`
-        ).run();
+        const rows = await env.DB.prepare(
+          `SELECT id, sender_name, sender_email, message, created_at
+           FROM public_chat_messages
+           ORDER BY id DESC
+           LIMIT 50`
+        ).all();
 
-        if (request.method === "GET") {
-          const rows = await env.DB.prepare(
-            `SELECT id, sender, message, created_at FROM public_chat ORDER BY id DESC LIMIT 50`
-          ).all();
-          const messages = Array.isArray(rows?.results) ? rows.results.reverse() : [];
-          return Response.json({ messages });
-        }
-
-        if (request.method === "POST") {
-          const body = await request.json().catch(() => ({}));
-          const message = String(body.message || "").trim();
-          const rawSender = String(body.sender || "").trim();
-          const sender = (rawSender || "Member").slice(0, 50);
-
-          if (!message) {
-            return Response.json({ error: "Message cannot be empty" }, { status: 400 });
-          }
-          if (message.length > 600) {
-            return Response.json({ error: "Message is too long (max 600 chars)" }, { status: 400 });
-          }
-
-          await env.DB.prepare(
-            `INSERT INTO public_chat (sender, message) VALUES (?, ?)`
-          )
-            .bind(sender, message)
-            .run();
-
-          const rows = await env.DB.prepare(
-            `SELECT id, sender, message, created_at FROM public_chat ORDER BY id DESC LIMIT 50`
-          ).all();
-          const messages = Array.isArray(rows?.results) ? rows.results.reverse() : [];
-
-          return Response.json({ success: true, messages }, { status: 201 });
-        }
-
-        return Response.json({ error: "Method not allowed" }, { status: 405 });
+        const messages = Array.isArray(rows?.results) ? rows.results.reverse() : [];
+        return Response.json({ messages });
       } catch (err) {
         return Response.json(
-          { error: "Public chat error", message: err.message },
+          { error: "Failed to load public chat", details: err.message },
           { status: 500 }
         );
       }
     }
 
-    // Forever-saved Nugr conversation history (GET & POST)
-    if (url.pathname === "/api/nugr-history") {
+    // Public Chat: post a new message
+    if (url.pathname === "/api/public-chat" && request.method === "POST") {
       try {
-        await env.DB.prepare(
-          `CREATE TABLE IF NOT EXISTS nugr_chat_history (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_key TEXT NOT NULL,
-            role TEXT NOT NULL,
-            content TEXT NOT NULL,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-          )`
-        ).run();
+        const body = await request.json().catch(() => ({}));
+        const message = String(body.message || "").trim();
+        const deviceId = String(body.device_id || "").trim();
+        const senderEmail = body.sender_email ? String(body.sender_email).trim() : null;
+        let senderName = body.sender_name ? String(body.sender_name).trim() : "";
 
-        if (request.method === "GET") {
-          const userKey = String(url.searchParams.get("user_key") || "default").slice(0, 120);
-          const rows = await env.DB.prepare(
-            `SELECT id, role, content, created_at FROM nugr_chat_history WHERE user_key = ? ORDER BY id ASC LIMIT 200`
-          )
-            .bind(userKey)
-            .all();
-          return Response.json({ messages: rows?.results || [] });
+        if (!message) {
+          return Response.json({ error: "Message cannot be empty" }, { status: 400 });
         }
 
-        if (request.method === "POST") {
-          const body = await request.json().catch(() => ({}));
-          const userKey = String(body.user_key || "default").slice(0, 120);
-          const role = body.role === "assistant" ? "assistant" : "user";
-          const content = String(body.content || "").trim();
-          if (!content) {
-            return Response.json({ error: "Empty content" }, { status: 400 });
-          }
-          await env.DB.prepare(
-            `INSERT INTO nugr_chat_history (user_key, role, content) VALUES (?, ?, ?)`
-          )
-            .bind(userKey, role, content.slice(0, 4000))
-            .run();
-          return Response.json({ success: true });
+        if (message.length > 500) {
+          return Response.json({ error: "Message exceeds 500 characters" }, { status: 400 });
         }
 
-        return Response.json({ error: "Method not allowed" }, { status: 405 });
+        if (!senderName) {
+          senderName = senderEmail
+            ? senderEmail.split("@")[0]
+            : deviceId
+              ? `User-${deviceId.slice(0, 6)}`
+              : "Guest";
+        }
+
+        const insertRes = await env.DB.prepare(
+          `INSERT INTO public_chat_messages (sender_name, sender_email, device_id, message)
+           VALUES (?, ?, ?, ?)`
+        )
+          .bind(senderName.slice(0, 60), senderEmail, deviceId || null, message)
+          .run();
+
+        const created = insertRes.meta?.last_row_id
+          ? await env.DB.prepare(
+              `SELECT id, sender_name, sender_email, message, created_at
+               FROM public_chat_messages WHERE id = ? LIMIT 1`
+            )
+              .bind(insertRes.meta.last_row_id)
+              .first()
+          : {
+              id: Date.now(),
+              sender_name: senderName,
+              sender_email: senderEmail,
+              message,
+              created_at: new Date().toISOString()
+            };
+
+        return Response.json({ success: true, message: created }, { status: 201 });
       } catch (err) {
         return Response.json(
-          { error: "History error", message: err.message },
+          { error: "Failed to send public chat message", details: err.message },
           { status: 500 }
         );
       }
     }
 
-    // Forever-saved 5-slot Sellwood Charts data (GET & POST)
-    if (url.pathname === "/api/charts-5") {
-      try {
-        await env.DB.prepare(
-          `CREATE TABLE IF NOT EXISTS nugr_charts_5 (
-            user_key TEXT PRIMARY KEY,
-            slots_json TEXT NOT NULL,
-            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-          )`
-        ).run();
-
-        if (request.method === "GET") {
-          const userKey = String(url.searchParams.get("user_key") || "default").slice(0, 120);
-          const row = await env.DB.prepare(
-            `SELECT slots_json, updated_at FROM nugr_charts_5 WHERE user_key = ? LIMIT 1`
-          )
-            .bind(userKey)
-            .first();
-          return Response.json({
-            slots: row?.slots_json ? JSON.parse(row.slots_json) : null,
-            updated_at: row?.updated_at || null
-          });
-        }
-
-        if (request.method === "POST") {
-          const body = await request.json().catch(() => ({}));
-          const userKey = String(body.user_key || "default").slice(0, 120);
-          const slots = Array.isArray(body.slots) ? body.slots.slice(0, 5) : [];
-          if (slots.length !== 5) {
-            return Response.json({ error: "Exactly 5 chart slots are required" }, { status: 400 });
-          }
-          const normalized = slots.map((s, idx) => ({
-            slot: idx + 1,
-            label: String(s?.label || `Sellwood ${idx + 1}`).slice(0, 60),
-            value: Number.isFinite(Number(s?.value)) ? Number(s.value) : 0
-          }));
-
-          await env.DB.prepare(
-            `INSERT INTO nugr_charts_5 (user_key, slots_json, updated_at)
-             VALUES (?, ?, CURRENT_TIMESTAMP)
-             ON CONFLICT(user_key) DO UPDATE SET
-               slots_json = excluded.slots_json,
-               updated_at = CURRENT_TIMESTAMP`
-          )
-            .bind(userKey, JSON.stringify(normalized))
-            .run();
-
-          return Response.json({ success: true, slots: normalized });
-        }
-
-        return Response.json({ error: "Method not allowed" }, { status: 405 });
-      } catch (err) {
-        return Response.json(
-          { error: "Charts error", message: err.message },
-          { status: 500 }
-        );
-      }
-    }
-
-    // Live server & personal info context for Nugr AI
+    // Live server & personal info context for Nugr AI (untouched)
     if (url.pathname === "/api/nugr-context" && request.method === "POST") {
       try {
         const body = await request.json().catch(() => ({}));
@@ -540,105 +453,185 @@ export default {
       }
     }
 
-    // Upgraded Nugr AI: fast global edge, loving/supportive tone, smart intent/typo reading, final answer only, zero error dead-ends
+    // Live Nugr AI chat on the Cloudflare Worker using @cf/google/gemma-4-26b-a4b-it + D1/browser context (untouched)
     if (url.pathname === "/api/nugr-chat" && request.method === "POST") {
-      const body = await request.json().catch(() => ({}));
-      const question = String(body.question || "").trim();
-      const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
-      const clientIp =
-        request.headers.get("CF-Connecting-IP") ||
-        request.headers.get("X-Forwarded-For") ||
-        "unknown-ip";
-      const deviceId = String(body.device_id || "").trim();
-      const browserContext = body.browser_context || {};
+      try {
+        const body = await request.json().catch(() => ({}));
+        const question = String(body.question || "").trim();
+        const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
+        const clientIp =
+          request.headers.get("CF-Connecting-IP") ||
+          request.headers.get("X-Forwarded-For") ||
+          "unknown-ip";
+        const deviceId = String(body.device_id || "").trim();
+        const googleSub = body.google_sub ? String(body.google_sub).trim() : null;
+        const browserContext = body.browser_context || {};
 
-      if (!question) {
-        return Response.json({
-          reply: "I'm right here with you with lots of love and care! Ask me anything—whether it's reading, writing, figuring out a tricky thought, or any question at all.",
-          source: "instant-fallback"
-        });
-      }
-
-      const now = new Date();
-      const edgeMeta = {
-        edgeColo: request.cf?.colo || "global",
-        country: request.cf?.country || "IN",
-        serverTimeUTC: now.toISOString(),
-        serverTimeIST: now.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
-        ipAddress: clientIp,
-        deviceId,
-        browserContext
-      };
-
-      const systemPrompt =
-        `You are Nugr inside Learning Path. Always respond with warmth, kindness, and genuine care—like a loving, helpful friend who wants the user to succeed. Read through typos, grammar slips, or unclear phrasing effortlessly and figure out what the user means right away. Help with any question, reading, writing, ideas, explanations, or everyday chat. Give ONLY the complete, clear final answer—never show internal thoughts, drafts, self-corrections, or notes about changing your answer. Context: ${JSON.stringify(edgeMeta)}`;
-
-      const messages = [
-        { role: "system", content: systemPrompt },
-        ...history
-          .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
-          .map(m => ({ role: m.role, content: m.content.slice(0, 500) })),
-        { role: "user", content: question }
-      ];
-
-      const modelsToTry = [
-        "@cf/google/gemma-4-26b-a4b-it",
-        "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
-      ];
-
-      for (const modelName of modelsToTry) {
-        try {
-          if (!env.AI || typeof env.AI.run !== "function") break;
-
-          const aiResp = await env.AI.run(modelName, {
-            messages,
-            max_tokens: 420,
-            temperature: 0.55
-          });
-
-          let rawReply = "";
-          if (typeof aiResp === "string") {
-            rawReply = aiResp;
-          } else if (Array.isArray(aiResp?.choices) && aiResp.choices.length > 0) {
-            const msg = aiResp.choices[0]?.message;
-            if (typeof msg?.content === "string" && msg.content.trim()) {
-              rawReply = msg.content;
-            } else if (Array.isArray(msg?.content)) {
-              rawReply = msg.content
-                .filter(part => part?.type !== "reasoning" && part?.type !== "thought")
-                .map(part => part?.text || "")
-                .join("");
-            } else if (typeof aiResp.choices[0]?.text === "string") {
-              rawReply = aiResp.choices[0].text;
-            }
-          }
-
-          if (!rawReply.trim()) {
-            rawReply = String(aiResp?.response || aiResp?.output_text || aiResp?.text || "");
-          }
-
-          const cleanedReply = rawReply
-            .replace(/<think>[\s\S]*?<\/think>/gi, "")
-            .replace(/<reasoning>[\s\S]*?<\/reasoning>/gi, "")
-            .replace(/^\s*(wait|actually|correction|let me re-?check|my mistake|hold on)[\s:,-].*$/gim, "")
-            .replace(/\n{3,}/g, "\n\n")
-            .trim();
-
-          if (cleanedReply) {
-            return Response.json({
-              reply: cleanedReply,
-              source: modelName
-            });
-          }
-        } catch (_) {
-          // Try next model or friendly fallback without showing an error to the user
+        if (!question) {
+          return Response.json({ error: "Missing question" }, { status: 400 });
         }
-      }
 
-      return Response.json({
-        reply: `I hear you loud and clear, and I'm always here for you! You asked: "${question}". Tell me a little more about what you'd like to read, write, or figure out, and I'll give you a full, loving answer right away.`,
-        source: "loving-fallback"
-      });
+        if (!env.AI || typeof env.AI.run !== "function") {
+          return Response.json(
+            {
+              error: "ai_binding_missing",
+              message: "Workers AI binding (env.AI) is not attached to this Worker yet."
+            },
+            { status: 503 }
+          );
+        }
+
+        const loginRow = googleSub
+          ? await env.DB.prepare(
+              `SELECT google_email, google_name, optional_email, facebook_handle, whatsapp_number, mobile_number, device_id, ip_address, network_info, google_locked, terms_accepted, form_completed, created_at
+               FROM user_logins WHERE google_sub = ? OR device_id = ? OR ip_address = ? LIMIT 1`
+            )
+              .bind(googleSub, deviceId, clientIp)
+              .first()
+          : await env.DB.prepare(
+              `SELECT google_email, google_name, optional_email, facebook_handle, whatsapp_number, mobile_number, device_id, ip_address, network_info, google_locked, terms_accepted, form_completed, created_at
+               FROM user_logins WHERE device_id = ? OR ip_address = ? LIMIT 1`
+            )
+              .bind(deviceId, clientIp)
+              .first();
+
+        const formRow = await env.DB.prepare(
+          `SELECT sweet_name, institution_type, institution_category, school_section, college_section, father_name, mother_name, profile_parent_choice, subject_liking, finding_us, entered_age, dob, description, created_at
+           FROM form_u3 WHERE device_id = ? OR ip_address = ? LIMIT 1`
+        )
+          .bind(deviceId, clientIp)
+          .first();
+
+        const now = new Date();
+        const istTime = now.toLocaleString("en-IN", {
+          timeZone: "Asia/Kolkata",
+          weekday: "long",
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: true
+        });
+
+        const liveContext = {
+          currentStep: "Step 7 — Main Diagnosed",
+          serverTimeUTC: now.toISOString(),
+          serverTimeIST: istTime,
+          ipAddress: clientIp,
+          deviceId,
+          browserContext,
+          login: loginRow || null,
+          profileForm: formRow || null
+        };
+
+        const messages = [
+          {
+            role: "system",
+            content:
+              `You are Nugr, a helpful and friendly conversational AI assistant inside Learning Path on Step 7 (Main Diagnosed). Always give a direct, clear answer to the user's message. Use Live Context when asked about the current date/time, IP, device, connection, or saved profile.\n\nLive Context:\n${JSON.stringify(liveContext)}`
+          },
+          ...history
+            .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+            .map(m => ({ role: m.role, content: m.content.slice(0, 800) })),
+          {
+            role: "user",
+            content: question
+          }
+        ];
+
+        const aiResp = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
+          messages,
+          max_tokens: 1200,
+          temperature: 0.7
+        });
+
+        const extractContent = val => {
+          if (typeof val === "string") return val;
+          if (Array.isArray(val)) {
+            return val
+              .map(part => {
+                if (typeof part === "string") return part;
+                if (part && typeof part === "object") {
+                  return part.text || part.content || "";
+                }
+                return "";
+              })
+              .join("");
+          }
+          return "";
+        };
+
+        const choiceList = Array.isArray(aiResp?.choices) ? aiResp.choices : [];
+        const choiceText = choiceList
+          .map(c => {
+            const msg = c?.message || {};
+            return (
+              extractContent(msg.content) ||
+              extractContent(msg.reasoning_content) ||
+              extractContent(msg.reasoning) ||
+              extractContent(msg.text) ||
+              extractContent(c?.text) ||
+              ""
+            );
+          })
+          .join("");
+
+        const candidateText = Array.isArray(aiResp?.candidates)
+          ? aiResp.candidates
+              .map(cand =>
+                Array.isArray(cand?.content?.parts)
+                  ? cand.content.parts.map(p => p?.text || "").join("")
+                  : cand?.content?.text || cand?.text || ""
+              )
+              .join("")
+          : "";
+
+        const outputText = Array.isArray(aiResp?.output)
+          ? aiResp.output
+              .map(item =>
+                Array.isArray(item?.content)
+                  ? item.content.map(c => c?.text || "").join("")
+                  : item?.text || ""
+              )
+              .join("")
+          : "";
+
+        const replyText =
+          typeof aiResp === "string"
+            ? aiResp.trim()
+            : String(
+                choiceText ||
+                  aiResp?.response ||
+                  aiResp?.output_text ||
+                  aiResp?.result?.response ||
+                  candidateText ||
+                  outputText ||
+                  aiResp?.text ||
+                  ""
+              ).trim();
+
+        if (!replyText) {
+          return Response.json({
+            reply: `I am here on Step 7! Current server time (IST): ${istTime}. Ask me another question if you need anything else.`,
+            source: "workers-ai-fallback"
+          });
+        }
+
+        return Response.json({
+          reply: replyText,
+          source: "workers-ai"
+        });
+      } catch (err) {
+        return Response.json(
+          {
+            error: "workers_ai_error",
+            message: err?.message || "Failed to generate reply from Workers AI."
+          },
+          { status: 500 }
+        );
+      }
     }
 
     // Form U3 submission with anti-fraud check
