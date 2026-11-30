@@ -339,7 +339,7 @@ export default {
 
         if (request.method === "GET") {
           const rows = await env.DB.prepare(
-            `SELECT id, sender, message, created_at FROM public_chat ORDER BY id DESC LIMIT 40`
+            `SELECT id, sender, message, created_at FROM public_chat ORDER BY id DESC LIMIT 50`
           ).all();
           const messages = Array.isArray(rows?.results) ? rows.results.reverse() : [];
           return Response.json({ messages });
@@ -365,7 +365,7 @@ export default {
             .run();
 
           const rows = await env.DB.prepare(
-            `SELECT id, sender, message, created_at FROM public_chat ORDER BY id DESC LIMIT 40`
+            `SELECT id, sender, message, created_at FROM public_chat ORDER BY id DESC LIMIT 50`
           ).all();
           const messages = Array.isArray(rows?.results) ? rows.results.reverse() : [];
 
@@ -376,6 +376,113 @@ export default {
       } catch (err) {
         return Response.json(
           { error: "Public chat error", message: err.message },
+          { status: 500 }
+        );
+      }
+    }
+
+    // Forever-saved Nugr conversation history (GET & POST)
+    if (url.pathname === "/api/nugr-history") {
+      try {
+        await env.DB.prepare(
+          `CREATE TABLE IF NOT EXISTS nugr_chat_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_key TEXT NOT NULL,
+            role TEXT NOT NULL,
+            content TEXT NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+          )`
+        ).run();
+
+        if (request.method === "GET") {
+          const userKey = String(url.searchParams.get("user_key") || "default").slice(0, 120);
+          const rows = await env.DB.prepare(
+            `SELECT id, role, content, created_at FROM nugr_chat_history WHERE user_key = ? ORDER BY id ASC LIMIT 200`
+          )
+            .bind(userKey)
+            .all();
+          return Response.json({ messages: rows?.results || [] });
+        }
+
+        if (request.method === "POST") {
+          const body = await request.json().catch(() => ({}));
+          const userKey = String(body.user_key || "default").slice(0, 120);
+          const role = body.role === "assistant" ? "assistant" : "user";
+          const content = String(body.content || "").trim();
+          if (!content) {
+            return Response.json({ error: "Empty content" }, { status: 400 });
+          }
+          await env.DB.prepare(
+            `INSERT INTO nugr_chat_history (user_key, role, content) VALUES (?, ?, ?)`
+          )
+            .bind(userKey, role, content.slice(0, 4000))
+            .run();
+          return Response.json({ success: true });
+        }
+
+        return Response.json({ error: "Method not allowed" }, { status: 405 });
+      } catch (err) {
+        return Response.json(
+          { error: "History error", message: err.message },
+          { status: 500 }
+        );
+      }
+    }
+
+    // Forever-saved 5-slot Sellwood Charts data (GET & POST)
+    if (url.pathname === "/api/charts-5") {
+      try {
+        await env.DB.prepare(
+          `CREATE TABLE IF NOT EXISTS nugr_charts_5 (
+            user_key TEXT PRIMARY KEY,
+            slots_json TEXT NOT NULL,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+          )`
+        ).run();
+
+        if (request.method === "GET") {
+          const userKey = String(url.searchParams.get("user_key") || "default").slice(0, 120);
+          const row = await env.DB.prepare(
+            `SELECT slots_json, updated_at FROM nugr_charts_5 WHERE user_key = ? LIMIT 1`
+          )
+            .bind(userKey)
+            .first();
+          return Response.json({
+            slots: row?.slots_json ? JSON.parse(row.slots_json) : null,
+            updated_at: row?.updated_at || null
+          });
+        }
+
+        if (request.method === "POST") {
+          const body = await request.json().catch(() => ({}));
+          const userKey = String(body.user_key || "default").slice(0, 120);
+          const slots = Array.isArray(body.slots) ? body.slots.slice(0, 5) : [];
+          if (slots.length !== 5) {
+            return Response.json({ error: "Exactly 5 chart slots are required" }, { status: 400 });
+          }
+          const normalized = slots.map((s, idx) => ({
+            slot: idx + 1,
+            label: String(s?.label || `Sellwood ${idx + 1}`).slice(0, 60),
+            value: Number.isFinite(Number(s?.value)) ? Number(s.value) : 0
+          }));
+
+          await env.DB.prepare(
+            `INSERT INTO nugr_charts_5 (user_key, slots_json, updated_at)
+             VALUES (?, ?, CURRENT_TIMESTAMP)
+             ON CONFLICT(user_key) DO UPDATE SET
+               slots_json = excluded.slots_json,
+               updated_at = CURRENT_TIMESTAMP`
+          )
+            .bind(userKey, JSON.stringify(normalized))
+            .run();
+
+          return Response.json({ success: true, slots: normalized });
+        }
+
+        return Response.json({ error: "Method not allowed" }, { status: 405 });
+      } catch (err) {
+        return Response.json(
+          { error: "Charts error", message: err.message },
           { status: 500 }
         );
       }
@@ -433,7 +540,7 @@ export default {
       }
     }
 
-    // Fast, clean Nugr AI chat returning ONLY the final answer
+    // Fast, clean Nugr AI chat returning ONLY the final complete answer
     if (url.pathname === "/api/nugr-chat" && request.method === "POST") {
       try {
         const body = await request.json().catch(() => ({}));
@@ -462,50 +569,24 @@ export default {
         }
 
         const now = new Date();
-        const utcIso = now.toISOString();
-        const istString = now.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
-
-        const loginRow = googleSub
-          ? await env.DB.prepare(
-              `SELECT google_email, google_name, device_id, ip_address, network_info
-               FROM user_logins WHERE google_sub = ? OR device_id = ? OR ip_address = ? LIMIT 1`
-            )
-              .bind(googleSub, deviceId, clientIp)
-              .first()
-          : await env.DB.prepare(
-              `SELECT google_email, google_name, device_id, ip_address, network_info
-               FROM user_logins WHERE device_id = ? OR ip_address = ? LIMIT 1`
-            )
-              .bind(deviceId, clientIp)
-              .first();
-
-        const formRow = await env.DB.prepare(
-          `SELECT sweet_name, institution_type, institution_category, subject_liking, entered_age
-           FROM form_u3 WHERE device_id = ? OR ip_address = ? LIMIT 1`
-        )
-          .bind(deviceId, clientIp)
-          .first();
-
         const liveContext = {
           currentStep: "Step 7 — Main Diagnosed",
-          serverTimeUTC: utcIso,
-          serverTimeIST: istString,
+          serverTimeUTC: now.toISOString(),
+          serverTimeIST: now.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
           ipAddress: clientIp,
           deviceId,
-          browserContext,
-          login: loginRow || null,
-          profileForm: formRow || null
+          browserContext
         };
 
         const messages = [
           {
             role: "system",
             content:
-              `You are Nugr inside Learning Path on Step 7. Reply directly and concisely with ONLY the final answer. Never show internal thoughts, drafts, self-corrections, or meta commentary. Use Live Context only when relevant.\nLive Context: ${JSON.stringify(liveContext)}`
+              `You are Nugr inside Learning Path. Give ONLY the complete, final answer to each question. Never show thinking, drafts, self-corrections, or notes about changing your answer. Do not cut off mid-answer.\nContext: ${JSON.stringify(liveContext)}`
           },
           ...history
             .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
-            .map(m => ({ role: m.role, content: m.content.slice(0, 500) })),
+            .map(m => ({ role: m.role, content: m.content.slice(0, 600) })),
           {
             role: "user",
             content: question
@@ -514,8 +595,8 @@ export default {
 
         const aiResp = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
           messages,
-          max_tokens: 350,
-          temperature: 0.5
+          max_tokens: 450,
+          temperature: 0.4
         });
 
         let rawReply = "";
@@ -544,13 +625,15 @@ export default {
         const cleanedReply = rawReply
           .replace(/<think>[\s\S]*?<\/think>/gi, "")
           .replace(/<reasoning>[\s\S]*?<\/reasoning>/gi, "")
+          .replace(/^\s*(wait|actually|correction|let me re-?check|my mistake|hold on)[\s:,-].*$/gim, "")
+          .replace(/\n{3,}/g, "\n\n")
           .trim();
 
         if (!cleanedReply) {
           return Response.json(
             {
               error: "empty_ai_response",
-              message: "No final answer was returned. Please try again."
+              message: "Could not produce a final answer. Please ask again."
             },
             { status: 502 }
           );
