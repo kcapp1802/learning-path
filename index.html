@@ -359,6 +359,12 @@
       align-self: flex-start;
     }
 
+    .pubchat-meta {
+      font-size: 0.75rem;
+      color: #94a3b8;
+      margin-bottom: 3px;
+    }
+
     .nugr-input-row {
       display: flex;
       gap: 8px;
@@ -523,7 +529,15 @@
     <!-- Public Chat View -->
     <div id="panel-public-chat" class="dash-panel" style="display:none;">
       <h3>Public Chat</h3>
-      <p class="step7-sub">Public Chat channel is ready on Step 7.</p>
+      <p class="step7-sub">Live group chat shared across Learning Path users on Step 7.</p>
+      <div id="pubchat-messages" class="nugr-messages">
+        <div class="nugr-msg bot">Loading public chat messages...</div>
+      </div>
+      <div id="pubchat-error" class="error-text"></div>
+      <div class="nugr-input-row">
+        <input type="text" id="pubchat-input" placeholder="Type a message to everyone..." maxlength="500" />
+        <button type="button" id="pubchat-send-btn" class="next-btn">Send</button>
+      </div>
     </div>
 
     <!-- Nugr AI Chat View -->
@@ -557,6 +571,7 @@
     let latestConnSummary = null;
     let liveNugrServerData = null;
     const nugrChatHistory = [];
+    let publicChatPollTimer = null;
 
     function getOrCreateDeviceId() {
       if (cachedDeviceId) return cachedDeviceId;
@@ -755,6 +770,100 @@
       }
     }
 
+    function renderPublicChatMessages(messages) {
+      const box = document.getElementById("pubchat-messages");
+      if (!box) return;
+      if (!Array.isArray(messages) || messages.length === 0) {
+        box.innerHTML = `<div class="nugr-msg bot">No messages yet. Say hi to start Public Chat!</div>`;
+        return;
+      }
+
+      const currentEmail = (
+        googleUserData?.email ||
+        liveNugrServerData?.personalInfo?.login?.google_email ||
+        ""
+      ).toLowerCase();
+
+      box.innerHTML = messages
+        .map(m => {
+          const isMine = currentEmail && m.sender_email && m.sender_email.toLowerCase() === currentEmail;
+          const label = `${escapeHtml(m.sender_name || "User")}${m.created_at ? ` • ${escapeHtml(m.created_at)}` : ""}`;
+          return `
+            <div class="nugr-msg ${isMine ? "user" : "bot"}">
+              <div class="pubchat-meta">${label}</div>
+              <div>${escapeHtml(m.message || "")}</div>
+            </div>
+          `;
+        })
+        .join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function loadPublicChatMessages() {
+      const errEl = document.getElementById("pubchat-error");
+      try {
+        const res = await fetch("/api/public-chat", { cache: "no-store" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (errEl) errEl.textContent = data.error || data.details || "Could not load public chat.";
+          return;
+        }
+        if (errEl) errEl.textContent = "";
+        renderPublicChatMessages(data.messages || []);
+      } catch (err) {
+        if (errEl) errEl.textContent = `Network error loading public chat: ${err.message}`;
+      }
+    }
+
+    function startPublicChatPolling() {
+      if (publicChatPollTimer) clearInterval(publicChatPollTimer);
+      publicChatPollTimer = setInterval(() => {
+        const panel = document.getElementById("panel-public-chat");
+        if (panel && panel.style.display !== "none") {
+          loadPublicChatMessages();
+        }
+      }, 5000);
+    }
+
+    async function sendPublicChatMessage() {
+      const inp = document.getElementById("pubchat-input");
+      const errEl = document.getElementById("pubchat-error");
+      const text = inp.value.trim();
+      if (!text) return;
+      if (errEl) errEl.textContent = "";
+
+      const loginInfo = liveNugrServerData?.personalInfo?.login;
+      const formInfo = liveNugrServerData?.personalInfo?.profileForm;
+      const senderEmail = googleUserData?.email || loginInfo?.google_email || null;
+      const senderName =
+        formInfo?.sweet_name ||
+        googleUserData?.name ||
+        loginInfo?.google_name ||
+        (senderEmail ? senderEmail.split("@")[0] : `User-${getOrCreateDeviceId().slice(0, 6)}`);
+
+      inp.value = "";
+      try {
+        const res = await fetch("/api/public-chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: text,
+            sender_name: senderName,
+            sender_email: senderEmail,
+            device_id: getOrCreateDeviceId()
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (errEl) errEl.textContent = data.error || data.details || "Failed to send message.";
+          return;
+        }
+        await loadPublicChatMessages();
+      } catch (err) {
+        if (errEl) errEl.textContent = `Network error sending message: ${err.message}`;
+      }
+    }
+
     function setActiveDashboardPanel(panelId, navBtnId) {
       ["panel-profile", "panel-search", "panel-games", "panel-public-chat", "panel-nugr"].forEach(id => {
         const el = document.getElementById(id);
@@ -764,6 +873,10 @@
         const btn = document.getElementById(id);
         if (btn) btn.classList.toggle("active", id === navBtnId);
       });
+      if (panelId === "panel-public-chat") {
+        loadPublicChatMessages();
+        startPublicChatPolling();
+      }
     }
 
     async function refreshNugrLiveContext() {
@@ -879,6 +992,15 @@
 
     document.getElementById("nav-public-chat-btn").addEventListener("click", () => {
       setActiveDashboardPanel("panel-public-chat", "nav-public-chat-btn");
+    });
+
+    document.getElementById("pubchat-send-btn").addEventListener("click", sendPublicChatMessage);
+
+    document.getElementById("pubchat-input").addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        sendPublicChatMessage();
+      }
     });
 
     document.getElementById("nav-nugr-btn").addEventListener("click", () => {
